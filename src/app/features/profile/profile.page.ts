@@ -21,8 +21,7 @@ interface DetailItem {
     <app-page-header title="Mi perfil" subtitle="Datos registrados por la institucion">
       <a
         routerLink="/cambiar-password"
-        class="inline-flex items-center gap-2 rounded-xl border border-navy-200 px-3.5 py-2 text-sm
-          font-semibold text-navy-600 transition hover:bg-navy-50"
+        class="btn btn-secondary"
       >
         <app-icon name="lock" [size]="16" />
         Cambiar contrasenia

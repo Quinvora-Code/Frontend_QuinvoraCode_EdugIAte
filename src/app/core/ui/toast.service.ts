@@ -7,6 +7,7 @@ export interface Toast {
   kind: ToastKind;
   title: string;
   detail?: string;
+  duration: number;
 }
 
 const DEFAULT_DURATION = 5000;
@@ -40,7 +41,7 @@ export class ToastService {
 
   private push(kind: ToastKind, title: string, detail?: string, duration = DEFAULT_DURATION): void {
     const id = ++this.sequence;
-    this.items.update((list) => [...list, { id, kind, title, detail }]);
+    this.items.update((list) => [...list, { id, kind, title, detail, duration }]);
     setTimeout(() => this.dismiss(id), duration);
   }
 }

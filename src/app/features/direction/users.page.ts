@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../core/api/admin.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   ResetPasswordRequest,
   RoleCode,
@@ -11,7 +10,7 @@ import {
   UserUpdateRequest,
 } from '../../core/models/identity.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { USER_STATUS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -102,7 +101,7 @@ const ROLE_LABELS: Record<RoleCode, string> = {
                     <div class="flex justify-end gap-1">
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         (click)="openEdit(user)"
                         aria-label="Editar"
                       >
@@ -110,7 +109,7 @@ const ROLE_LABELS: Record<RoleCode, string> = {
                       </button>
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         (click)="openReset(user)"
                         aria-label="Restablecer contrasenia"
                       >
@@ -119,7 +118,8 @@ const ROLE_LABELS: Record<RoleCode, string> = {
                       @if (user.locked) {
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-mint-600 transition hover:bg-mint-100"
+                          class="btn-icon btn-icon-success"
+                          [disabled]="acting()"
                           (click)="unlock(user)"
                           aria-label="Desbloquear"
                         >
@@ -180,16 +180,16 @@ const ROLE_LABELS: Record<RoleCode, string> = {
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="editing.set(null)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="saveEdit()"
           >
             Guardar
@@ -230,16 +230,16 @@ const ROLE_LABELS: Record<RoleCode, string> = {
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="resetting.set(null)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="resetPassword()"
           >
             Restablecer
@@ -251,10 +251,12 @@ const ROLE_LABELS: Record<RoleCode, string> = {
 })
 export class UsersPage implements OnInit {
   private readonly admin = inject(AdminService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly roles = ROLES;
   protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly page = signal<PageResponse<UserResponse>>(emptyPage());
   protected readonly editing = signal<UserResponse | null>(null);
   protected readonly resetting = signal<UserResponse | null>(null);
@@ -302,19 +304,32 @@ export class UsersPage implements OnInit {
     };
   }
 
-  protected saveEdit(): void {
+  protected async saveEdit(): Promise<void> {
     const target = this.editing();
     if (!target) {
       return;
     }
-    this.admin.updateUser(target.id, { ...this.draft, email: this.draft.email || null }).subscribe({
-      next: () => {
-        this.editing.set(null);
-        this.toast.success('Credencial actualizada');
-        this.load(this.page().page);
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const payload = { ...this.draft, username: this.draft.username.trim(), email: this.draft.email || null };
+    if (!payload.username) {
+      await this.alerts.warning('Usuario requerido', 'El nombre de usuario no puede quedar vacio.');
+      return;
+    }
+    const roleChanged = payload.role !== target.role;
+    const result = await this.alerts.run({
+      title: 'Guardar credencial',
+      text: roleChanged
+        ? `${target.username} pasara a tener el rol ${this.roleLabel(payload.role)} y sus permisos cambiaran.`
+        : `Se actualizara la credencial de ${target.username}.`,
+      confirmText: 'Si, guardar',
+      tone: roleChanged ? 'warning' : 'primary',
+      action: () => this.admin.updateUser(target.id, payload),
+      successTitle: 'Credencial actualizada',
+      busy: this.saving,
     });
+    if (result) {
+      this.editing.set(null);
+      this.load(this.page().page);
+    }
   }
 
   protected openReset(user: UserResponse): void {
@@ -322,36 +337,50 @@ export class UsersPage implements OnInit {
     this.resetDraft = { newPassword: '', forceChangeOnNextLogin: true };
   }
 
-  protected resetPassword(): void {
+  protected async resetPassword(): Promise<void> {
     const target = this.resetting();
     if (!target) {
       return;
     }
-    this.admin
-      .resetPassword(target.id, {
-        newPassword: this.resetDraft.newPassword || null,
-        forceChangeOnNextLogin: this.resetDraft.forceChangeOnNextLogin,
-      })
-      .subscribe({
-        next: (response) => {
-          this.resetting.set(null);
-          this.toast.success(
-            'Contrasenia restablecida',
-            `Clave temporal: ${response.temporaryPassword}`,
-          );
-          this.load(this.page().page);
-        },
-        error: (error: unknown) => this.toast.error(errorMessageOf(error)),
-      });
+    const newPassword = this.resetDraft.newPassword || null;
+    if (newPassword && newPassword.length < 8) {
+      await this.alerts.warning('Contrasena muy corta', 'Usa al menos 8 caracteres o deja el campo vacio para generar una.');
+      return;
+    }
+    const response = await this.alerts.run({
+      title: 'Restablecer contrasena',
+      text: `La contrasena actual de ${target.username} dejara de funcionar.`,
+      confirmText: 'Si, restablecer',
+      tone: 'danger',
+      action: () =>
+        this.admin.resetPassword(target.id, {
+          newPassword,
+          forceChangeOnNextLogin: this.resetDraft.forceChangeOnNextLogin,
+        }),
+      successTitle: 'Contrasena restablecida',
+      successText: (value) => `Clave temporal de ${target.username}: ${value.temporaryPassword}`,
+      persistentSuccess: true,
+      busy: this.saving,
+    });
+    if (response) {
+      this.resetting.set(null);
+      this.load(this.page().page);
+    }
   }
 
-  protected unlock(user: UserResponse): void {
-    this.admin.unlockUser(user.id).subscribe({
-      next: () => {
-        this.toast.success('Usuario desbloqueado');
-        this.load(this.page().page);
-      },
+  protected async unlock(user: UserResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Desbloquear usuario',
+      text: `${user.username} podra volver a iniciar sesion y se reiniciaran sus intentos fallidos.`,
+      confirmText: 'Si, desbloquear',
+      tone: 'success',
+      action: () => this.admin.unlockUser(user.id),
+      successTitle: 'Usuario desbloqueado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
   protected statusOf(user: UserResponse) {

@@ -15,7 +15,8 @@ import { Icon } from '../shared/ui/icon';
       <div class="flex items-center gap-3 px-6 py-6">
         <span
           class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-800 font-display
-            text-base font-bold text-sun-300"
+            text-base font-bold text-sun-300 transition-transform duration-500 hover:rotate-[-8deg]
+            hover:scale-105"
         >
           CX
         </span>
@@ -27,7 +28,7 @@ import { Icon } from '../shared/ui/icon';
         </div>
         <button
           type="button"
-          class="ml-auto rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 lg:hidden"
+          class="btn-icon ml-auto lg:hidden"
           (click)="dismissed.emit()"
           aria-label="Cerrar menu"
         >
@@ -49,10 +50,9 @@ import { Icon } from '../shared/ui/icon';
               <li>
                 <a
                   [routerLink]="item.frontendPath"
-                  routerLinkActive="bg-navy-50 text-navy-900 font-semibold"
+                  routerLinkActive="nav-link-active"
                   [routerLinkActiveOptions]="{ exact: false }"
-                  class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
-                    text-navy-500 transition hover:bg-navy-50 hover:text-navy-800"
+                  class="nav-link"
                   (click)="navigated.emit()"
                 >
                   <app-icon [name]="item.icon ?? 'info'" [size]="20" />

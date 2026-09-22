@@ -1,45 +1,78 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
-import { AcademicService } from '../../core/api/academic.service';
-import { AttendanceService } from '../../core/api/attendance.service';
-import { PeopleService } from '../../core/api/people.service';
-import { SectionResponse } from '../../core/models/academic.models';
-import { AttendanceSummaryResponse } from '../../core/models/attendance.models';
+import { ReportsService } from '../../core/api/reports.service';
+import { SessionStore } from '../../core/auth/session.store';
+import {
+  ReportSectionOption,
+  RiskLevel,
+  SectionReportResponse,
+  StudentPerformanceResponse,
+} from '../../core/models/dashboard.models';
+import { ToastService } from '../../core/ui/toast.service';
+import { Chart } from '../../shared/charts/chart';
+import { ChartCard, ChartTable } from '../../shared/charts/chart-card';
+import { barOption, donutOption, gradeBandsOption } from '../../shared/charts/chart-options';
+import { CHART, GRADE_BAND_LABELS, formatNumber } from '../../shared/charts/chart-theme';
+import { RiskList } from '../../shared/components/risk-list';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Spinner } from '../../shared/ui/spinner';
+import { StatCard } from '../dashboard/stat-card';
 
-interface ReportRow {
-  studentId: number;
-  studentCode: string;
-  studentName: string;
-  summary: AttendanceSummaryResponse;
-}
+type RiskFilter = RiskLevel | 'ALL';
+
+const RISK_FILTERS: { value: RiskFilter; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'HIGH', label: 'En riesgo' },
+  { value: 'MEDIUM', label: 'En observacion' },
+  { value: 'LOW', label: 'Sin riesgo' },
+];
+
+const RISK_COLORS: Record<string, string> = {
+  'Sin riesgo': CHART.status.good,
+  'En observacion': CHART.status.warning,
+  'En riesgo': CHART.status.critical,
+};
+
+const RISK_ORDER: Record<RiskLevel, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+
+const PASSING_SCORE = 11;
 
 @Component({
   selector: 'app-reports-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, Icon, Spinner, EmptyState, FormsModule, DecimalPipe],
+  imports: [PageHeader, Icon, Spinner, EmptyState, FormsModule, StatCard, Chart, ChartCard, RiskList],
   template: `
-    <app-page-header title="Reportes" subtitle="Asistencia consolidada por salon">
+    <app-page-header
+      title="Informes"
+      [subtitle]="isTeacher() ? 'Rendimiento consolidado de tus salones' : 'Rendimiento consolidado por salon'"
+    >
       <select
-        class="field-control w-auto min-w-56"
-        [(ngModel)]="selectedSection"
-        (ngModelChange)="load()"
+        class="field-control no-print w-auto min-w-56"
+        [ngModel]="selectedSection()"
+        (ngModelChange)="select($event)"
+        [disabled]="loading()"
+        aria-label="Salon"
       >
         @for (section of sections(); track section.id) {
-          <option [ngValue]="section.id">{{ section.displayName }}</option>
+          <option [ngValue]="section.id">{{ section.label }}</option>
         }
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl border border-navy-200 px-3.5 py-2 text-sm
-          font-semibold text-navy-600 transition hover:bg-navy-50
-          disabled:cursor-not-allowed disabled:opacity-50"
-        [disabled]="!rows().length"
+        class="btn btn-secondary no-print"
+        [disabled]="!report()?.students?.length"
+        (click)="print()"
+      >
+        <app-icon name="printer" [size]="16" />
+        Imprimir
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary no-print"
+        [class.is-busy]="exporting()"
+        [disabled]="exporting() || !report()?.students?.length"
         (click)="exportCsv()"
       >
         <app-icon name="download" [size]="16" />
@@ -47,184 +80,389 @@ interface ReportRow {
       </button>
     </app-page-header>
 
-    @if (loading()) {
-      <div class="flex justify-center py-20"><app-spinner label="Calculando reporte" /></div>
-    } @else if (rows().length) {
-      <div class="mb-5 grid gap-4 sm:grid-cols-4">
-        <div class="card card-pad">
-          <p class="text-sm text-navy-400">Alumnos</p>
-          <p class="mt-1 text-3xl font-bold text-navy-900">{{ rows().length }}</p>
-        </div>
-        <div class="card card-pad">
-          <p class="text-sm text-navy-400">Asistencia promedio</p>
-          <p class="mt-1 text-3xl font-bold text-mint-600">
-            {{ averageAttendance() | number: '1.0-1' }}%
-          </p>
-        </div>
-        <div class="card card-pad">
-          <p class="text-sm text-navy-400">Total de faltas</p>
-          <p class="mt-1 text-3xl font-bold text-blush-700">{{ totalAbsences() }}</p>
-        </div>
-        <div class="card card-pad">
-          <p class="text-sm text-navy-400">Total de tardanzas</p>
-          <p class="mt-1 text-3xl font-bold text-sun-700">{{ totalLates() }}</p>
-        </div>
+    @if (loadingSections()) {
+      <div class="flex justify-center py-20"><app-spinner label="Cargando salones" /></div>
+    } @else if (!sections().length) {
+      <section class="card">
+        <app-empty-state
+          icon="bar-chart"
+          title="Sin salones disponibles"
+          [description]="isTeacher() ? 'Aun no tienes cursos asignados en el anio vigente.' : 'No hay salones activos en el anio vigente.'"
+        />
+      </section>
+    } @else if (loading()) {
+      <div class="flex justify-center py-20"><app-spinner label="Calculando informe" /></div>
+    } @else if (report(); as data) {
+      <div class="stagger mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <app-stat-card
+          label="Alumnos"
+          toneName="steel"
+          icon="users"
+          [value]="data.studentCount"
+          [hint]="data.tutorName ? 'Tutor: ' + data.tutorName : 'Sin tutor asignado'"
+        />
+        <app-stat-card
+          label="Asistencia"
+          toneName="lime"
+          icon="user-check"
+          [value]="data.attendanceRate"
+          [decimals]="1"
+          suffix="%"
+          [hint]="data.totalAbsences + ' faltas · ' + data.totalLates + ' tardanzas'"
+        />
+        <app-stat-card
+          label="Promedio general"
+          toneName="lilac"
+          icon="star"
+          [value]="data.averageScore"
+          [decimals]="1"
+          [hint]="passingHint()"
+        />
+        <app-stat-card
+          label="Entregas realizadas"
+          toneName="sun"
+          icon="inbox"
+          [value]="data.deliveryRate"
+          [decimals]="1"
+          suffix="%"
+          hint="Trabajos entregados sobre asignados"
+        />
+        <app-stat-card
+          label="Alumnos en riesgo"
+          toneName="blush"
+          icon="alert-circle"
+          [value]="data.atRiskCount"
+          [hint]="data.watchCount + ' en observacion'"
+          [higherIsBetter]="false"
+        />
+      </div>
+
+      <div class="stagger mb-5 grid gap-5 xl:grid-cols-3">
+        <app-chart-card
+          class="xl:col-span-2"
+          title="Promedio por curso"
+          [subtitle]="'Escala vigesimal · linea de aprobacion en ' + passing"
+          [table]="coursesTable()"
+          [empty]="!data.courseAverages.length"
+          emptyLabel="Aun no hay calificaciones registradas"
+        >
+          <app-chart
+            [option]="coursesOption()"
+            [height]="coursesHeight()"
+            [cycle]="true"
+            label="Promedio por curso"
+          />
+        </app-chart-card>
+
+        <app-chart-card
+          title="Nivel de riesgo"
+          subtitle="Segun asistencia, promedio y entregas"
+          [table]="riskTable()"
+          [empty]="!data.studentCount"
+        >
+          <app-chart [option]="riskOption()" [height]="coursesHeight()" [cycle]="true" label="Nivel de riesgo" />
+        </app-chart-card>
+      </div>
+
+      <div class="stagger mb-5 grid gap-5 lg:grid-cols-2">
+        <app-chart-card
+          title="Niveles de logro"
+          subtitle="Promedio de cada alumno segun la escala del MINEDU"
+          [table]="bandsTable()"
+          [empty]="!bandsTotal()"
+          emptyLabel="Aun no hay promedios calculados"
+        >
+          <app-chart [option]="bandsOption()" [height]="240" [cycle]="true" label="Niveles de logro" />
+        </app-chart-card>
+
+        <app-chart-card
+          title="Asistencia por alumno"
+          subtitle="Los 8 porcentajes mas bajos del salon"
+          [table]="lowAttendanceTable()"
+          [empty]="!lowAttendance().length"
+          emptyLabel="Aun no hay clases registradas"
+        >
+          <app-chart
+            [option]="lowAttendanceOption()"
+            [height]="240"
+            [cycle]="true"
+            label="Asistencia mas baja"
+          />
+        </app-chart-card>
       </div>
 
       <section class="card overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="w-10">#</th>
-                <th>Alumno</th>
-                <th>Codigo</th>
-                <th>Registros</th>
-                <th>Presentes</th>
-                <th>Tardanzas</th>
-                <th>Faltas</th>
-                <th>Asistencia</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.studentId; let i = $index) {
-                <tr>
-                  <td class="text-navy-300">{{ i + 1 }}</td>
-                  <td class="whitespace-nowrap font-medium text-navy-800">{{ row.studentName }}</td>
-                  <td class="font-mono text-xs text-navy-500">{{ row.studentCode }}</td>
-                  <td class="text-sm">{{ row.summary.total }}</td>
-                  <td class="text-sm text-mint-600">{{ row.summary.present }}</td>
-                  <td class="text-sm text-sun-700">{{ row.summary.late }}</td>
-                  <td class="text-sm text-blush-700">{{ row.summary.absent }}</td>
-                  <td>
-                    <div class="flex items-center gap-2">
-                      <div class="h-1.5 w-20 overflow-hidden rounded-full bg-navy-50">
-                        <div
-                          class="h-full rounded-full"
-                          [class]="row.summary.attendanceRate >= 80 ? 'bg-mint-600' : 'bg-blush-600'"
-                          [style.width.%]="row.summary.attendanceRate"
-                        ></div>
-                      </div>
-                      <span class="text-sm font-semibold text-navy-800">
-                        {{ row.summary.attendanceRate }}%
-                      </span>
-                    </div>
-                  </td>
-                </tr>
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+          <div>
+            <h2 class="text-sm font-semibold text-navy-900">Detalle por alumno</h2>
+            <p class="mt-0.5 text-xs text-navy-400">
+              {{ filteredStudents().length }} de {{ data.students.length }} alumnos
+            </p>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-navy-300">
+                <app-icon name="search" [size]="15" />
+              </span>
+              <input
+                type="search"
+                class="field-control h-9 w-56 py-1 pl-9 text-sm"
+                placeholder="Buscar alumno"
+                [ngModel]="search()"
+                (ngModelChange)="search.set($event)"
+              />
+            </div>
+            <div class="tab-group">
+              @for (option of riskFilters; track option.value) {
+                <button
+                  type="button"
+                  class="tab px-3 py-1.5 text-xs"
+                  [class.tab-active]="riskFilter() === option.value"
+                  (click)="riskFilter.set(option.value)"
+                >
+                  {{ option.label }}
+                  <span class="ml-1 opacity-70">{{ countOf(option.value) }}</span>
+                </button>
               }
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        </header>
+        <app-risk-list [students]="filteredStudents()" [showSection]="false" />
       </section>
-    } @else {
-      <div class="card">
-        <app-empty-state
-          icon="bar-chart"
-          title="Sin datos"
-          description="Este salon aun no tiene alumnos matriculados o asistencias registradas."
-        />
-      </div>
     }
   `,
 })
 export class ReportsPage implements OnInit {
-  private readonly academic = inject(AcademicService);
-  private readonly people = inject(PeopleService);
-  private readonly attendance = inject(AttendanceService);
+  private readonly reports = inject(ReportsService);
+  private readonly session = inject(SessionStore);
+  private readonly toast = inject(ToastService);
 
-  protected readonly loading = signal(true);
-  protected readonly sections = signal<SectionResponse[]>([]);
-  protected readonly rows = signal<ReportRow[]>([]);
+  protected readonly passing = PASSING_SCORE;
+  protected readonly riskFilters = RISK_FILTERS;
+  protected readonly isTeacher = computed(() => this.session.role() === 'DOCENTE');
 
-  protected selectedSection: number | null = null;
+  protected readonly loadingSections = signal(true);
+  protected readonly loading = signal(false);
+  protected readonly exporting = signal(false);
+  protected readonly sections = signal<ReportSectionOption[]>([]);
+  protected readonly selectedSection = signal<number | null>(null);
+  protected readonly report = signal<SectionReportResponse | null>(null);
+  protected readonly search = signal('');
+  protected readonly riskFilter = signal<RiskFilter>('ALL');
+
+  protected readonly filteredStudents = computed(() => {
+    const term = this.normalize(this.search());
+    const filter = this.riskFilter();
+    return [...(this.report()?.students ?? [])]
+      .filter((student) => filter === 'ALL' || student.riskLevel === filter)
+      .filter(
+        (student) =>
+          !term || this.normalize(student.name).includes(term) || student.code.toLowerCase().includes(term),
+      )
+      .sort((a, b) => RISK_ORDER[a.riskLevel] - RISK_ORDER[b.riskLevel] || a.name.localeCompare(b.name));
+  });
+
+  protected readonly passingHint = computed(() => {
+    const students = this.report()?.students ?? [];
+    const graded = students.filter((student) => student.averageScore !== undefined && student.averageScore !== null);
+    if (!graded.length) {
+      return 'Sin notas registradas';
+    }
+    const passing = graded.filter((student) => (student.averageScore ?? 0) >= PASSING_SCORE).length;
+    return `${formatNumber((passing / graded.length) * 100, 0)}% aprobando`;
+  });
+
+  protected readonly coursesHeight = computed(() =>
+    Math.max(260, (this.report()?.courseAverages.length ?? 0) * 38 + 50),
+  );
+
+  protected readonly coursesOption = computed(() => {
+    const points = [...(this.report()?.courseAverages ?? [])].sort((a, b) => b.value - a.value);
+    return barOption({
+      points,
+      name: 'Promedio',
+      horizontal: true,
+      max: 20,
+      reference: { value: PASSING_SCORE, label: `Aprobatorio ${PASSING_SCORE}` },
+    });
+  });
+
+  protected readonly coursesTable = computed<ChartTable>(() => ({
+    columns: ['Curso', 'Promedio'],
+    rows: (this.report()?.courseAverages ?? []).map((point) => [point.label, formatNumber(point.value)]),
+  }));
+
+  protected readonly riskOption = computed(() => {
+    const data = this.report();
+    const slices = (data?.riskDistribution ?? []).map((point) => ({
+      name: point.label,
+      value: point.value,
+      color: RISK_COLORS[point.label] ?? CHART.status.neutral,
+    }));
+    return donutOption({
+      slices,
+      centerValue: `${data?.atRiskCount ?? 0}`,
+      centerLabel: 'en riesgo',
+      unit: ' alumnos',
+    });
+  });
+
+  protected readonly riskTable = computed<ChartTable>(() => ({
+    columns: ['Nivel', 'Alumnos'],
+    rows: (this.report()?.riskDistribution ?? []).map((point) => [point.label, point.value]),
+  }));
+
+  protected readonly bandsOption = computed(() => gradeBandsOption(this.report()?.gradeBands ?? [], 'Alumnos'));
+
+  protected readonly bandsTotal = computed(() =>
+    (this.report()?.gradeBands ?? []).reduce((sum, point) => sum + point.value, 0),
+  );
+
+  protected readonly bandsTable = computed<ChartTable>(() => ({
+    columns: ['Nivel de logro', 'Alumnos'],
+    rows: (this.report()?.gradeBands ?? []).map((point) => [GRADE_BAND_LABELS[point.label] ?? point.label, point.value]),
+  }));
+
+  protected readonly lowAttendance = computed(() =>
+    (this.report()?.students ?? [])
+      .filter((student) => student.attendanceRate !== undefined && student.attendanceRate !== null)
+      .sort((a, b) => (a.attendanceRate ?? 0) - (b.attendanceRate ?? 0))
+      .slice(0, 8),
+  );
+
+  protected readonly lowAttendanceOption = computed(() => {
+    const students = this.lowAttendance();
+    return barOption({
+      points: students.map((student) => ({ label: this.shortName(student.name), value: student.attendanceRate ?? 0 })),
+      tooltipLabels: students.map((student) => student.name),
+      categoryLabels: students.map((student) => this.shortName(student.name)),
+      name: 'Asistencia',
+      unit: '%',
+      max: 100,
+      reference: { value: 85, label: 'Meta 85%' },
+    });
+  });
+
+  protected readonly lowAttendanceTable = computed<ChartTable>(() => ({
+    columns: ['Alumno', 'Asistencia', 'Faltas'],
+    rows: this.lowAttendance().map((student) => [
+      student.name,
+      `${formatNumber(student.attendanceRate ?? 0)}%`,
+      student.absent,
+    ]),
+  }));
 
   ngOnInit(): void {
-    this.academic.sections().subscribe({
+    this.reports.sections().subscribe({
       next: (sections) => {
         this.sections.set(sections);
-        this.selectedSection = sections[0]?.id ?? null;
-        this.load();
-      },
-      error: () => this.loading.set(false),
-    });
-  }
-
-  protected load(): void {
-    if (!this.selectedSection) {
-      this.loading.set(false);
-      return;
-    }
-    this.loading.set(true);
-    this.people.enrollmentsBySection(this.selectedSection).subscribe({
-      next: (enrollments) => {
-        if (!enrollments.length) {
-          this.rows.set([]);
-          this.loading.set(false);
-          return;
+        this.loadingSections.set(false);
+        if (sections.length) {
+          this.select(sections[0].id);
         }
-        forkJoin(
-          enrollments.map((enrollment) =>
-            this.attendance.studentAttendance(enrollment.studentId),
-          ),
-        ).subscribe({
-          next: (results) => {
-            this.rows.set(
-              enrollments.map((enrollment, index) => ({
-                studentId: enrollment.studentId,
-                studentCode: enrollment.studentCode,
-                studentName: enrollment.studentName,
-                summary: results[index].summary,
-              })),
-            );
-            this.loading.set(false);
-          },
-          error: () => this.loading.set(false),
-        });
+      },
+      error: () => this.loadingSections.set(false),
+    });
+  }
+
+  protected select(sectionId: number): void {
+    this.selectedSection.set(sectionId);
+    this.loading.set(true);
+    this.search.set('');
+    this.riskFilter.set('ALL');
+    this.reports.sectionReport(sectionId).subscribe({
+      next: (report) => {
+        this.report.set(report);
+        this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
   }
 
-  protected averageAttendance(): number {
-    const rows = this.rows().filter((row) => row.summary.total > 0);
-    if (!rows.length) {
-      return 0;
-    }
-    return rows.reduce((total, row) => total + row.summary.attendanceRate, 0) / rows.length;
+  protected countOf(filter: RiskFilter): number {
+    const students = this.report()?.students ?? [];
+    return filter === 'ALL' ? students.length : students.filter((student) => student.riskLevel === filter).length;
   }
 
-  protected totalAbsences(): number {
-    return this.rows().reduce((total, row) => total + row.summary.absent, 0);
-  }
-
-  protected totalLates(): number {
-    return this.rows().reduce((total, row) => total + row.summary.late, 0);
+  protected print(): void {
+    window.print();
   }
 
   protected exportCsv(): void {
-    const section = this.sections().find((item) => item.id === this.selectedSection);
-    const header = 'Codigo,Alumno,Registros,Presentes,Tardanzas,Faltas,Justificados,Asistencia\n';
-    const body = this.rows()
-      .map((row) =>
-        [
-          row.studentCode,
-          `"${row.studentName}"`,
-          row.summary.total,
-          row.summary.present,
-          row.summary.late,
-          row.summary.absent,
-          row.summary.justified,
-          `${row.summary.attendanceRate}%`,
-        ].join(','),
-      )
-      .join('\n');
-
-    const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8' });
+    const data = this.report();
+    if (!data || this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    const header = [
+      'Codigo',
+      'Alumno',
+      'Clases',
+      'Presentes',
+      'Tardanzas',
+      'Faltas',
+      'Justificadas',
+      'Asistencia %',
+      'Promedio',
+      'Entregados',
+      'Asignados',
+      'Entregas %',
+      'Riesgo',
+      'Observaciones',
+    ];
+    const rows = this.filteredStudents().map((student) => [
+      student.code,
+      student.name,
+      student.totalSessions,
+      student.present,
+      student.late,
+      student.absent,
+      student.justified,
+      this.optional(student.attendanceRate),
+      this.optional(student.averageScore),
+      student.delivered,
+      student.assigned,
+      this.optional(student.deliveryRate),
+      this.riskLabel(student),
+      student.reasons.join(' | '),
+    ]);
+    const csv = [header, ...rows].map((row) => row.map((cell) => this.csvCell(cell)).join(',')).join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `asistencia-${section?.displayName ?? 'salon'}.csv`;
+    anchor.download = `informe-${data.sectionName.replaceAll(/\s+/g, '-').toLowerCase()}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
+    setTimeout(() => {
+      this.exporting.set(false);
+      this.toast.success('Informe exportado', `${rows.length} alumnos · ${data.sectionName}`);
+    }, 400);
+  }
+
+  private riskLabel(student: StudentPerformanceResponse): string {
+    return RISK_FILTERS.find((option) => option.value === student.riskLevel)?.label ?? student.riskLevel;
+  }
+
+  private shortName(name: string): string {
+    const parts = name.split(/\s+/).filter(Boolean);
+    return parts.length > 1 ? `${parts[0]} ${parts[1].charAt(0)}.` : name;
+  }
+
+  private optional(value?: number | null): string {
+    return value === undefined || value === null ? '' : formatNumber(value);
+  }
+
+  private csvCell(value: string | number): string {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }
+
+  private normalize(value: string): string {
+    return value
+      .normalize('NFD')
+      .replaceAll(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim();
   }
 }

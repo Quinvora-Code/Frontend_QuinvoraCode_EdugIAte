@@ -26,9 +26,12 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
         const apiError = extractApiError(error);
+        const handledByCaller = request.method !== 'GET';
 
         if (error.status === 0) {
           toast.error('Sin conexion con el servidor', 'Verifique que el API este disponible');
+        } else if (handledByCaller) {
+          return throwError(() => error);
         } else if (apiError && !SILENT_CODES.includes(apiError.code)) {
           toast.error(apiError.message);
         } else if (!apiError && error.status >= 500) {

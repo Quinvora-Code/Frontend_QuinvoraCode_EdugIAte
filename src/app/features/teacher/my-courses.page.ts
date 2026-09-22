@@ -48,16 +48,14 @@ interface SectionGroup {
                     <a
                       routerLink="/docente/trabajos"
                       [queryParams]="{ courseAssignmentId: course.id }"
-                      class="inline-flex items-center gap-1.5 rounded-lg bg-navy-50 px-2.5 py-1.5
-                        text-xs font-semibold text-navy-600 transition hover:bg-navy-100"
+                      class="btn btn-soft btn-sm"
                     >
                       <app-icon name="folder" [size]="14" />
                       Trabajos
                     </a>
                     <a
                       routerLink="/docente/asistencia"
-                      class="inline-flex items-center gap-1.5 rounded-lg bg-navy-50 px-2.5 py-1.5
-                        text-xs font-semibold text-navy-600 transition hover:bg-navy-100"
+                      class="btn btn-soft btn-sm"
                     >
                       <app-icon name="user-check" [size]="14" />
                       Asistencia

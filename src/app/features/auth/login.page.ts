@@ -5,12 +5,11 @@ import { AccessService } from '../../core/auth/access.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessageOf } from '../../core/http/error.interceptor';
 import { Icon } from '../../shared/ui/icon';
-import { Spinner } from '../../shared/ui/spinner';
 
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Icon, Spinner],
+  imports: [ReactiveFormsModule, Icon],
   template: `
     <div class="grid min-h-dvh lg:grid-cols-2">
       <section
@@ -64,7 +63,7 @@ import { Spinner } from '../../shared/ui/spinner';
       </section>
 
       <section class="flex items-center justify-center bg-canvas px-5 py-12 sm:px-10">
-        <div class="w-full max-w-sm">
+        <div class="enter-fade w-full max-w-sm">
           <div class="mb-8 flex items-center gap-3 lg:hidden">
             <span
               class="grid h-11 w-11 place-items-center rounded-xl bg-navy-800 font-display text-base
@@ -114,8 +113,7 @@ import { Spinner } from '../../shared/ui/spinner';
                 />
                 <button
                   type="button"
-                  class="absolute inset-y-0 right-0 grid w-11 place-items-center text-navy-400
-                    transition hover:text-navy-700"
+                  class="btn-icon absolute inset-y-1 right-1 w-9"
                   (click)="showPassword.set(!showPassword())"
                   [attr.aria-label]="showPassword() ? 'Ocultar contrasenia' : 'Mostrar contrasenia'"
                 >
@@ -129,8 +127,8 @@ import { Spinner } from '../../shared/ui/spinner';
 
             @if (errorMessage()) {
               <p
-                class="flex items-start gap-2 rounded-xl border border-blush-300 bg-blush-100 px-3.5
-                  py-3 text-sm text-blush-700"
+                class="enter-fade flex items-start gap-2 rounded-xl border border-blush-300 bg-blush-100
+                  px-3.5 py-3 text-sm text-blush-700"
                 role="alert"
               >
                 <app-icon name="alert-circle" [size]="18" />
@@ -140,17 +138,11 @@ import { Spinner } from '../../shared/ui/spinner';
 
             <button
               type="submit"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-navy-800 px-4 py-3
-                text-sm font-semibold text-white transition hover:bg-navy-900
-                disabled:cursor-not-allowed disabled:opacity-60"
+              class="btn btn-primary btn-block py-3"
+              [class.is-busy]="loading()"
               [disabled]="loading()"
             >
-              @if (loading()) {
-                <app-spinner [size]="18" />
-                Ingresando
-              } @else {
-                Ingresar
-              }
+              <span>Ingresar</span>
             </button>
           </form>
 
@@ -184,7 +176,10 @@ export class LoginPage {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.loading()) {
+    if (this.loading()) {
+      return;
+    }
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }

@@ -9,13 +9,13 @@ import { Icon } from './icon';
   template: `
     <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
-        class="absolute inset-0 bg-navy-950/40 backdrop-blur-[2px]"
+        class="modal-backdrop absolute inset-0 bg-navy-950/40 backdrop-blur-[3px]"
         (click)="closed.emit()"
         aria-hidden="true"
       ></div>
       <div
-        class="relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl
-          bg-surface shadow-2xl sm:rounded-2xl"
+        class="modal-panel relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden
+          rounded-t-2xl bg-surface shadow-2xl shadow-navy-950/30 sm:rounded-2xl"
         [class]="widthClass()"
         role="dialog"
         aria-modal="true"
@@ -27,12 +27,7 @@ import { Icon } from './icon';
               <p class="mt-0.5 text-xs text-navy-400">{{ subtitle() }}</p>
             }
           </div>
-          <button
-            type="button"
-            class="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
-            (click)="closed.emit()"
-            aria-label="Cerrar"
-          >
+          <button type="button" class="btn-icon" (click)="closed.emit()" aria-label="Cerrar">
             <app-icon name="x" [size]="18" />
           </button>
         </header>

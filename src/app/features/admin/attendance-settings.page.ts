@@ -2,10 +2,9 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { AttendanceService } from '../../core/api/attendance.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { AcademicYearResponse } from '../../core/models/academic.models';
 import { AttendanceSettingsRequest } from '../../core/models/attendance.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Spinner } from '../../shared/ui/spinner';
@@ -109,15 +108,11 @@ import { Spinner } from '../../shared/ui/spinner';
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-5 py-2.5 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary px-5 py-2.5"
+            [class.is-busy]="saving()"
             [disabled]="saving()"
             (click)="save()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar configuracion
           </button>
         </section>
@@ -149,7 +144,7 @@ import { Spinner } from '../../shared/ui/spinner';
 export class AttendanceSettingsPage implements OnInit {
   private readonly attendance = inject(AttendanceService);
   private readonly academic = inject(AcademicService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -197,20 +192,21 @@ export class AttendanceSettingsPage implements OnInit {
     });
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (!this.selectedYear || this.saving()) {
       return;
     }
-    this.saving.set(true);
-    this.attendance.updateSettings(this.selectedYear, this.draft).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.success('Configuracion guardada', 'Aplica de inmediato a los docentes');
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const yearId = this.selectedYear;
+    const draft = { ...this.draft };
+    await this.alerts.run({
+      title: 'Guardar configuracion',
+      text: `Tolerancia ${draft.lateToleranceMinutes} min · edicion libre ${draft.editWindowMinutes} min · ${draft.postWindowEditLimit} correccion(es). Aplica de inmediato a los docentes.`,
+      confirmText: 'Si, guardar',
+      action: () => this.attendance.updateSettings(yearId, draft),
+      successTitle: 'Configuracion guardada',
+      busy: this.saving,
     });
   }
+
+
 }

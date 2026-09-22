@@ -13,10 +13,15 @@ import { Icon } from '../ui/icon';
       <ul class="space-y-2">
         @for (item of attachments(); track item.id) {
           <li
-            class="flex items-center gap-3 rounded-xl border border-navy-100 px-3.5 py-2.5
-              text-sm"
+            class="group flex items-center gap-3 rounded-xl border border-navy-100 px-3.5 py-2.5
+              text-sm transition duration-300 hover:border-navy-200 hover:bg-navy-50/50"
+            animate.enter="enter-fade"
+            animate.leave="leave-collapse"
           >
-            <span class="rounded-lg bg-navy-50 p-1.5 text-navy-500">
+            <span
+              class="rounded-lg bg-navy-50 p-1.5 text-navy-500 transition-transform duration-300
+                group-hover:-rotate-6 group-hover:scale-110"
+            >
               <app-icon [name]="item.type === 'LINK' ? 'link' : 'paperclip'" [size]="16" />
             </span>
             <div class="min-w-0 flex-1">
@@ -34,7 +39,7 @@ import { Icon } from '../ui/icon';
                 [href]="item.url"
                 target="_blank"
                 rel="noopener"
-                class="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
+                class="btn-icon"
                 aria-label="Abrir enlace"
               >
                 <app-icon name="arrow-right" [size]="16" />
@@ -42,7 +47,7 @@ import { Icon } from '../ui/icon';
             } @else {
               <button
                 type="button"
-                class="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
+                class="btn-icon"
                 (click)="download(item)"
                 aria-label="Descargar archivo"
               >
@@ -52,7 +57,7 @@ import { Icon } from '../ui/icon';
             @if (removable()) {
               <button
                 type="button"
-                class="rounded-lg p-1.5 text-blush-600 transition hover:bg-blush-100"
+                class="btn-icon btn-icon-danger"
                 (click)="removed.emit(item)"
                 aria-label="Eliminar adjunto"
               >

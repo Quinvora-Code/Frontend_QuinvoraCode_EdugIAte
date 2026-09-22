@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, output, signal } from '@ang
 import { Router, RouterLink } from '@angular/router';
 import { NotificationsService } from '../core/api/notifications.service';
 import { AuthService } from '../core/auth/auth.service';
+import { AlertsService } from '../core/ui/alerts.service';
 import { SessionStore } from '../core/auth/session.store';
 import { Avatar } from '../shared/ui/avatar';
 import { Icon } from '../shared/ui/icon';
@@ -34,15 +35,16 @@ import { Icon } from '../shared/ui/icon';
         <div class="relative">
           <button
             type="button"
-            class="relative rounded-xl p-2 text-navy-500 transition hover:bg-navy-50"
+            class="btn-icon relative p-2"
+            [class.bell-ring]="unreadCount() > 0"
             (click)="toggleNotifications($event)"
             aria-label="Notificaciones"
           >
             <app-icon name="bell" [size]="20" />
             @if (unreadCount() > 0) {
               <span
-                class="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full
-                  bg-blush-600 px-1 text-[10px] font-bold text-white"
+                class="enter-pop absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full
+                  bg-blush-600 px-1 text-[10px] font-bold text-white ring-2 ring-white"
               >
                 {{ unreadCount() > 9 ? '9+' : unreadCount() }}
               </span>
@@ -51,6 +53,8 @@ import { Icon } from '../shared/ui/icon';
 
           @if (notificationsOpen()) {
             <div
+              animate.enter="dropdown-in"
+              animate.leave="leave-fade"
               class="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-navy-100
                 bg-surface shadow-xl shadow-navy-900/10"
               (click)="$event.stopPropagation()"
@@ -102,7 +106,7 @@ import { Icon } from '../shared/ui/icon';
         <div class="relative">
           <button
             type="button"
-            class="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-navy-50"
+            class="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-navy-50"
             (click)="toggleProfile($event)"
           >
             <app-avatar [name]="user()?.fullName ?? ''" [photoUrl]="user()?.photoUrl" [size]="36" />
@@ -112,11 +116,15 @@ import { Icon } from '../shared/ui/icon';
               </span>
               <span class="block text-xs text-navy-400">{{ user()?.roleName }}</span>
             </span>
-            <app-icon name="chevron-down" [size]="16" />
+            <span class="transition-transform duration-300" [class.rotate-180]="profileOpen()">
+              <app-icon name="chevron-down" [size]="16" />
+            </span>
           </button>
 
           @if (profileOpen()) {
             <div
+              animate.enter="dropdown-in"
+              animate.leave="leave-fade"
               class="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-navy-100
                 bg-surface shadow-xl shadow-navy-900/10"
               (click)="$event.stopPropagation()"
@@ -164,6 +172,7 @@ export class Header {
   private readonly authService = inject(AuthService);
   private readonly notificationsService = inject(NotificationsService);
   private readonly router = inject(Router);
+  private readonly alerts = inject(AlertsService);
 
   readonly menuToggled = output<void>();
 
@@ -205,8 +214,17 @@ export class Header {
     void this.router.navigate(['/notificaciones']);
   }
 
-  protected logout(): void {
+  protected async logout(): Promise<void> {
     this.closeMenus();
+    const confirmed = await this.alerts.confirm({
+      title: 'Cerrar sesion',
+      text: 'Tendras que volver a ingresar tu usuario y contrasenia.',
+      confirmText: 'Si, salir',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
     this.notificationsService.reset();
     this.authService.logout();
   }

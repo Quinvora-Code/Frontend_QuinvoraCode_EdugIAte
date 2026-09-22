@@ -7,8 +7,7 @@ import {
   QuizQuestionResponse,
   QuizResponse,
 } from '../../core/models/assignment.models';
-import { ToastService } from '../../core/ui/toast.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { Icon } from '../../shared/ui/icon';
 import { Spinner } from '../../shared/ui/spinner';
 
@@ -64,19 +63,23 @@ import { Spinner } from '../../shared/ui/spinner';
             @if (canStart()) {
               <button
                 type="button"
-                class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2.5 text-sm
-                  font-semibold text-white transition hover:bg-navy-900"
+                class="btn btn-primary"
+                [class.is-busy]="busy()"
+                [disabled]="busy()"
                 (click)="start()"
               >
                 <app-icon name="send" [size]="16" />
-                {{ usedAttempts() === 0 ? 'Comenzar cuestionario' : 'Nuevo intento' }}
+                <span>{{ usedAttempts() === 0 ? 'Comenzar cuestionario' : 'Nuevo intento' }}</span>
               </button>
             }
           </div>
         } @else {
           <form class="space-y-5" (ngSubmit)="submit()">
             @for (question of questions(); track question.id) {
-              <fieldset class="rounded-xl border border-navy-100 px-4 py-4">
+              <fieldset
+                class="rounded-xl border border-navy-100 px-4 py-4 transition-colors duration-300"
+                [class.border-mint-600/40]="isAnswered(question)"
+              >
                 <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-navy-300">
                   Pregunta {{ question.ordinal }} · {{ question.score }} pts
                 </legend>
@@ -99,7 +102,9 @@ import { Spinner } from '../../shared/ui/spinner';
                         <label
                           class="flex cursor-pointer items-center gap-3 rounded-lg border
                             border-navy-100 px-3 py-2.5 text-sm text-navy-700 transition
-                            hover:bg-navy-50"
+                            hover:translate-x-0.5 hover:bg-navy-50"
+                          [class.border-navy-400]="isSelected(question.id, option.id)"
+                          [class.bg-navy-50]="isSelected(question.id, option.id)"
                         >
                           <input
                             type="checkbox"
@@ -118,7 +123,9 @@ import { Spinner } from '../../shared/ui/spinner';
                         <label
                           class="flex cursor-pointer items-center gap-3 rounded-lg border
                             border-navy-100 px-3 py-2.5 text-sm text-navy-700 transition
-                            hover:bg-navy-50"
+                            hover:translate-x-0.5 hover:bg-navy-50"
+                          [class.border-navy-400]="isSelected(question.id, option.id)"
+                          [class.bg-navy-50]="isSelected(question.id, option.id)"
                         >
                           <input
                             type="radio"
@@ -139,15 +146,12 @@ import { Spinner } from '../../shared/ui/spinner';
             <div class="flex justify-end">
               <button
                 type="submit"
-                class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-5 py-2.5 text-sm
-                  font-semibold text-white transition hover:bg-navy-900
-                  disabled:cursor-not-allowed disabled:opacity-60"
-                [disabled]="sending()"
+                class="btn btn-primary"
+                [class.is-busy]="busy()"
+                [disabled]="busy()"
               >
-                @if (sending()) {
-                  <app-spinner [size]="16" />
-                }
-                Enviar respuestas
+                <app-icon name="send" [size]="16" />
+                <span>Enviar respuestas</span>
               </button>
             </div>
           </form>
@@ -162,10 +166,10 @@ export class QuizRunner implements OnInit {
 
   private readonly assignments = inject(AssignmentsService);
   private readonly submissions = inject(SubmissionsService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
-  protected readonly sending = signal(false);
+  protected readonly busy = signal(false);
   protected readonly quiz = signal<QuizResponse | null>(null);
   protected readonly attempt = signal<QuizAttemptResponse | null>(null);
   protected readonly lastResult = signal<QuizAttemptResponse | null>(null);
@@ -190,15 +194,29 @@ export class QuizRunner implements OnInit {
     return !!quiz && this.open() && this.usedAttempts() < quiz.attemptsAllowed;
   }
 
-  protected start(): void {
-    this.submissions.startAttempt(this.assignmentId()).subscribe({
-      next: (attempt) => {
-        this.attempt.set(attempt);
-        this.selected.set({});
-        this.textAnswers.set({});
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+  protected async start(): Promise<void> {
+    const quiz = this.quiz();
+    const remaining = (quiz?.attemptsAllowed ?? 1) - this.usedAttempts();
+    const limit = quiz?.timeLimitMinutes ? ` Tendras ${quiz.timeLimitMinutes} minutos.` : '';
+    const attempt = await this.alerts.run({
+      title: this.usedAttempts() === 0 ? 'Comenzar cuestionario' : 'Iniciar nuevo intento',
+      text: `Te quedan ${remaining} intento(s).${limit}`,
+      confirmText: 'Comenzar',
+      action: () => this.submissions.startAttempt(this.assignmentId()),
+      busy: this.busy,
     });
+    if (attempt) {
+      this.attempt.set(attempt);
+      this.selected.set({});
+      this.textAnswers.set({});
+    }
+  }
+
+  protected isAnswered(question: QuizQuestionResponse): boolean {
+    if (question.type === 'OPEN_TEXT') {
+      return !!this.textAnswers()[question.id]?.trim();
+    }
+    return (this.selected()[question.id] ?? []).length > 0;
   }
 
   protected isSelected(questionId: number, optionId: number): boolean {
@@ -222,11 +240,12 @@ export class QuizRunner implements OnInit {
     this.textAnswers.update((current) => ({ ...current, [questionId]: value }));
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     const attempt = this.attempt();
-    if (!attempt || this.sending()) {
+    if (!attempt) {
       return;
     }
+    const pending = this.questions().filter((question) => !this.isAnswered(question)).length;
 
     const answers = this.questions().map((question) => ({
       questionId: question.id,
@@ -234,20 +253,27 @@ export class QuizRunner implements OnInit {
       selectedOptionIds: question.type === 'OPEN_TEXT' ? [] : (this.selected()[question.id] ?? []),
     }));
 
-    this.sending.set(true);
-    this.submissions.submitAttempt(attempt.id, { answers }).subscribe({
-      next: (result) => {
-        this.sending.set(false);
-        this.attempt.set(result);
-        this.lastResult.set(result);
-        this.usedAttempts.update((value) => value + 1);
-        this.toast.success('Cuestionario enviado', `Puntaje: ${result.score} / ${result.totalScore}`);
-      },
-      error: (error: unknown) => {
-        this.sending.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const result = await this.alerts.run({
+      title: 'Enviar respuestas',
+      text:
+        pending > 0
+          ? `Tienes ${pending} pregunta(s) sin responder. Una vez enviado no podras modificarlo.`
+          : 'Una vez enviado no podras modificar tus respuestas.',
+      confirmText: 'Si, enviar',
+      tone: pending > 0 ? 'warning' : 'primary',
+      action: () => this.submissions.submitAttempt(attempt.id, { answers }),
+      successTitle: 'Cuestionario enviado',
+      successText: (value) =>
+        `Puntaje obtenido: ${value.score} / ${value.totalScore}` +
+        (value.requiresManualReview ? '. Hay preguntas abiertas pendientes de revision.' : ''),
+      persistentSuccess: true,
+      busy: this.busy,
     });
+    if (result) {
+      this.attempt.set(result);
+      this.lastResult.set(result);
+      this.usedAttempts.update((value) => value + 1);
+    }
   }
 
   private loadAttempts(): void {

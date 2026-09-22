@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { ScheduleService } from '../../core/api/schedule.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   CourseAssignmentResponse,
   DayOfWeek,
@@ -11,7 +10,7 @@ import {
   SectionResponse,
   WeeklyScheduleResponse,
 } from '../../core/models/academic.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { DAYS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
@@ -36,8 +35,7 @@ import { Spinner } from '../../shared/ui/spinner';
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-50"
+        class="btn btn-primary"
         [disabled]="!assignments().length"
         (click)="openForm()"
       >
@@ -84,6 +82,7 @@ import { Spinner } from '../../shared/ui/spinner';
                         type="button"
                         class="rounded p-1 text-navy-400 transition hover:bg-blush-100
                           hover:text-blush-600"
+                        [disabled]="acting()"
                         (click)="remove(slot)"
                         aria-label="Eliminar bloque"
                       >
@@ -165,16 +164,16 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="formOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="save()"
           >
             Guardar
@@ -187,7 +186,10 @@ import { Spinner } from '../../shared/ui/spinner';
 export class SchedulesPage implements OnInit {
   private readonly scheduleService = inject(ScheduleService);
   private readonly academic = inject(AcademicService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
+
+  protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
 
   protected readonly days = DAYS;
   protected readonly loading = signal(true);
@@ -245,30 +247,47 @@ export class SchedulesPage implements OnInit {
     this.formOpen.set(true);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     const editing = this.editing();
-    const request$ = editing
-      ? this.scheduleService.updateSlot(editing.id, this.draft)
-      : this.scheduleService.createSlot(this.draft);
-
-    request$.subscribe({
-      next: () => {
-        this.formOpen.set(false);
-        this.toast.success(editing ? 'Bloque actualizado' : 'Bloque creado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const draft = { ...this.draft };
+    if (!draft.courseAssignmentId || !draft.startTime || !draft.endTime) {
+      await this.alerts.warning('Faltan datos', 'Selecciona el curso y el horario del bloque.');
+      return;
+    }
+    if (draft.endTime <= draft.startTime) {
+      await this.alerts.warning('Horario invalido', 'La hora de fin debe ser posterior a la de inicio.');
+      return;
+    }
+    const course = this.assignments().find((item) => item.id === draft.courseAssignmentId);
+    const day = DAYS.find((item) => item.value === draft.dayOfWeek)?.label ?? '';
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar bloque' : 'Registrar bloque',
+      text: `${course?.courseName ?? 'Curso'} · ${day} ${draft.startTime} - ${draft.endTime}`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        editing ? this.scheduleService.updateSlot(editing.id, draft) : this.scheduleService.createSlot(draft),
+      successTitle: editing ? 'Bloque actualizado' : 'Bloque registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.formOpen.set(false);
+      this.load();
+    }
   }
 
-  protected remove(slot: ScheduleSlotResponse): void {
-    this.scheduleService.deleteSlot(slot.id).subscribe({
-      next: () => {
-        this.toast.success('Bloque eliminado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+  protected async remove(slot: ScheduleSlotResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Eliminar bloque',
+      text: `${slot.courseName} · ${slot.dayLabel} ${slot.startTime} - ${slot.endTime}`,
+      confirmText: 'Si, eliminar',
+      tone: 'danger',
+      action: () => this.scheduleService.deleteSlot(slot.id),
+      successTitle: 'Bloque eliminado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load();
+    }
   }
 
   private emptyDraft(): ScheduleSlotRequest {

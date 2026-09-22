@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AssignmentsService } from '../../core/api/assignments.service';
 import { SubmissionsService } from '../../core/api/submissions.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   AssignmentResponse,
   AttachmentResponse,
   SubmissionResponse,
 } from '../../core/models/assignment.models';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { SUBMISSION_STATUS } from '../../shared/labels';
@@ -17,6 +17,8 @@ import { AttachmentList } from '../../shared/components/attachment-list';
 import { Icon } from '../../shared/ui/icon';
 import { Spinner } from '../../shared/ui/spinner';
 import { QuizRunner } from './quiz-runner';
+
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 @Component({
   selector: 'app-student-assignment-detail-page',
@@ -34,10 +36,10 @@ import { QuizRunner } from './quiz-runner';
   template: `
     <a
       routerLink="/alumno/trabajos"
-      class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-navy-500
+      class="group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-navy-500
         transition hover:text-navy-800"
     >
-      <app-icon name="arrow-left" [size]="16" />
+      <span class="transition-transform duration-300 group-hover:-translate-x-1"><app-icon name="arrow-left" [size]="16" /></span>
       Volver a mis trabajos
     </a>
 
@@ -100,13 +102,18 @@ import { QuizRunner } from './quiz-runner';
                   @if (canEdit()) {
                     <div class="grid gap-3 sm:grid-cols-2">
                       <label
-                        class="flex cursor-pointer items-center justify-center gap-2 rounded-xl
+                        class="group flex cursor-pointer items-center justify-center gap-2 rounded-xl
                           border-2 border-dashed border-navy-200 px-4 py-4 text-sm font-medium
                           text-navy-500 transition hover:border-navy-400 hover:bg-navy-50"
+                        [class.pointer-events-none]="busy()"
+                        [class.opacity-60]="busy()"
+                        data-ripple
                       >
-                        <app-icon name="upload" [size]="18" />
+                        <span class="transition-transform duration-300 group-hover:-translate-y-0.5">
+                          <app-icon name="upload" [size]="18" />
+                        </span>
                         Subir archivo
-                        <input type="file" class="hidden" (change)="uploadFile($event)" />
+                        <input type="file" class="hidden" [disabled]="busy()" (change)="uploadFile($event)" />
                       </label>
                       <div class="flex gap-2">
                         <input
@@ -117,8 +124,9 @@ import { QuizRunner } from './quiz-runner';
                         />
                         <button
                           type="button"
-                          class="shrink-0 rounded-xl border border-navy-200 px-3 text-navy-600
-                            transition hover:bg-navy-50"
+                          class="btn btn-secondary shrink-0 px-3"
+                          [class.is-busy]="busy()"
+                          [disabled]="busy() || !linkUrl.trim()"
                           (click)="addLink()"
                           aria-label="Agregar enlace"
                         >
@@ -145,16 +153,13 @@ import { QuizRunner } from './quiz-runner';
 
                     <button
                       type="button"
-                      class="inline-flex w-full items-center justify-center gap-2 rounded-xl
-                        bg-navy-800 px-4 py-3 text-sm font-semibold text-white transition
-                        hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-60"
-                      [disabled]="sending()"
+                      class="btn btn-primary btn-block py-3"
+                      [class.is-busy]="busy()"
+                      [disabled]="busy()"
                       (click)="submit()"
                     >
-                      @if (sending()) {
-                        <app-spinner [size]="16" />
-                      }
-                      {{ mine.status === 'PENDING' ? 'Enviar trabajo' : 'Actualizar entrega' }}
+                      <app-icon name="send" [size]="16" />
+                      <span>{{ mine.status === 'PENDING' ? 'Enviar trabajo' : 'Actualizar entrega' }}</span>
                     </button>
                   } @else {
                     <p
@@ -227,9 +232,10 @@ export class StudentAssignmentDetailPage implements OnInit {
   private readonly assignments = inject(AssignmentsService);
   private readonly submissions = inject(SubmissionsService);
   private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
-  protected readonly sending = signal(false);
+  protected readonly busy = signal(false);
   protected readonly assignment = signal<AssignmentResponse | null>(null);
   protected readonly submission = signal<SubmissionResponse | null>(null);
   protected linkUrl = '';
@@ -259,69 +265,87 @@ export class StudentAssignmentDetailPage implements OnInit {
     return work.openForSubmission && mine.status !== 'GRADED' && mine.status !== 'RETURNED';
   }
 
-  protected uploadFile(event: Event): void {
+  protected async uploadFile(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     const mine = this.submission();
+    input.value = '';
     if (!file || !mine) {
       return;
     }
-    this.submissions.addFile(mine.id, file).subscribe({
-      next: () => {
-        input.value = '';
-        this.toast.success('Archivo adjuntado');
-        this.loadSubmission(Number(this.assignmentId()));
-      },
-      error: () => {
-        input.value = '';
-      },
-    });
-  }
-
-  protected addLink(): void {
-    const mine = this.submission();
-    if (!mine || !this.linkUrl.trim()) {
+    if (file.size > MAX_FILE_BYTES) {
+      await this.alerts.warning('Archivo demasiado grande', 'El limite por archivo es de 50 MB.');
       return;
     }
-    this.submissions.addLink(mine.id, { url: this.linkUrl.trim() }).subscribe({
-      next: () => {
-        this.linkUrl = '';
-        this.toast.success('Enlace agregado');
-        this.loadSubmission(Number(this.assignmentId()));
-      },
+    const result = await this.alerts.task({
+      loadingTitle: 'Subiendo archivo',
+      loadingText: file.name,
+      action: () => this.submissions.addFile(mine.id, file),
+      busy: this.busy,
     });
+    if (result) {
+      this.toast.success('Archivo adjuntado', file.name);
+      this.loadSubmission(Number(this.assignmentId()));
+    }
   }
 
-  protected removeAttachment(attachment: AttachmentResponse): void {
+  protected async addLink(): Promise<void> {
+    const mine = this.submission();
+    const url = this.linkUrl.trim();
+    if (!mine || !url) {
+      return;
+    }
+    const result = await this.alerts.task({
+      loadingTitle: 'Agregando enlace',
+      action: () => this.submissions.addLink(mine.id, { url }),
+      busy: this.busy,
+    });
+    if (result) {
+      this.linkUrl = '';
+      this.toast.success('Enlace agregado');
+      this.loadSubmission(Number(this.assignmentId()));
+    }
+  }
+
+  protected async removeAttachment(attachment: AttachmentResponse): Promise<void> {
     const mine = this.submission();
     if (!mine) {
       return;
     }
-    this.submissions.removeAttachment(mine.id, attachment.id).subscribe({
-      next: () => {
-        this.toast.success('Adjunto eliminado');
-        this.loadSubmission(Number(this.assignmentId()));
-      },
+    const result = await this.alerts.run({
+      title: 'Quitar adjunto',
+      text: `Se eliminara "${attachment.label || attachment.file?.originalName || 'el adjunto'}" de tu entrega.`,
+      confirmText: 'Si, quitar',
+      tone: 'danger',
+      action: () => this.submissions.removeAttachment(mine.id, attachment.id),
+      successTitle: 'Adjunto eliminado',
+      busy: this.busy,
     });
+    if (result) {
+      this.loadSubmission(Number(this.assignmentId()));
+    }
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     const mine = this.submission();
-    if (!mine || this.sending()) {
+    if (!mine) {
       return;
     }
-    this.sending.set(true);
-    this.submissions.submit(mine.id, { studentNote: this.studentNote || null }).subscribe({
-      next: (updated) => {
-        this.sending.set(false);
-        this.submission.set(updated);
-        this.toast.success('Trabajo enviado', 'Tu docente recibira la entrega');
-      },
-      error: (error: unknown) => {
-        this.sending.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const firstTime = mine.status === 'PENDING';
+    const updated = await this.alerts.run({
+      title: firstTime ? 'Enviar trabajo' : 'Actualizar entrega',
+      text: firstTime
+        ? 'Tu docente recibira la entrega con los adjuntos que agregaste.'
+        : 'Se notificara al docente que actualizaste tu entrega.',
+      confirmText: firstTime ? 'Si, enviar' : 'Si, actualizar',
+      action: () => this.submissions.submit(mine.id, { studentNote: this.studentNote || null }),
+      successTitle: firstTime ? 'Trabajo enviado' : 'Entrega actualizada',
+      successText: 'Tu docente ya puede revisarlo.',
+      busy: this.busy,
     });
+    if (updated) {
+      this.submission.set(updated);
+    }
   }
 
   protected statusOf(item: SubmissionResponse) {

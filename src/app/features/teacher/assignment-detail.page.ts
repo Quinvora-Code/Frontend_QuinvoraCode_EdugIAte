@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AssignmentsService } from '../../core/api/assignments.service';
 import { SubmissionsService } from '../../core/api/submissions.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   AssignmentResponse,
   AttachmentResponse,
   SubmissionResponse,
 } from '../../core/models/assignment.models';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { AttachmentList } from '../../shared/components/attachment-list';
 import { StatusBadge } from '../../shared/components/status-badge';
@@ -97,13 +97,17 @@ import { QuizBuilder } from './quiz-builder';
           />
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
             <label
-              class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2
+              class="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2
                 border-dashed border-navy-200 px-4 py-3 text-sm font-medium text-navy-500
                 transition hover:border-navy-400 hover:bg-navy-50"
+              [class.pointer-events-none]="busy()"
+              [class.opacity-60]="busy()"
             >
-              <app-icon name="upload" [size]="18" />
+              <span class="transition-transform duration-300 group-hover:-translate-y-0.5">
+                <app-icon name="upload" [size]="18" />
+              </span>
               Adjuntar archivo
-              <input type="file" class="hidden" (change)="uploadFile($event)" />
+              <input type="file" class="hidden" [disabled]="busy()" (change)="uploadFile($event)" />
             </label>
             <div class="flex gap-2">
               <input
@@ -114,8 +118,9 @@ import { QuizBuilder } from './quiz-builder';
               />
               <button
                 type="button"
-                class="shrink-0 rounded-xl border border-navy-200 px-3 text-navy-600 transition
-                  hover:bg-navy-50"
+                class="btn btn-secondary shrink-0 px-3"
+                [class.is-busy]="busy()"
+                [disabled]="busy() || !linkUrl.trim()"
                 (click)="addLink()"
                 aria-label="Agregar enlace"
               >
@@ -135,7 +140,7 @@ import { QuizBuilder } from './quiz-builder';
           <h2 class="text-base font-semibold text-navy-900">Entregas de los alumnos</h2>
           <button
             type="button"
-            class="rounded-lg p-1.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700"
+            class="btn-icon"
             (click)="loadSubmissions()"
             aria-label="Actualizar"
           >
@@ -260,23 +265,18 @@ import { QuizBuilder } from './quiz-builder';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="grading.set(null)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
             [disabled]="saving()"
             (click)="saveGrade()"
+            [class.is-busy]="saving()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar nota
           </button>
         </div>
@@ -290,9 +290,11 @@ export class TeacherAssignmentDetailPage implements OnInit {
   private readonly assignments = inject(AssignmentsService);
   private readonly submissionsService = inject(SubmissionsService);
   private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly busy = signal(false);
   protected readonly assignment = signal<AssignmentResponse | null>(null);
   protected readonly submissions = signal<SubmissionResponse[]>([]);
   protected readonly grading = signal<SubmissionResponse | null>(null);
@@ -324,44 +326,55 @@ export class TeacherAssignmentDetailPage implements OnInit {
     });
   }
 
-  protected uploadFile(event: Event): void {
+  protected async uploadFile(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file) {
       return;
     }
-    this.assignments.addFile(Number(this.assignmentId()), file).subscribe({
-      next: () => {
-        input.value = '';
-        this.toast.success('Archivo adjuntado');
-        this.loadAssignment();
-      },
-      error: () => {
-        input.value = '';
-      },
+    const result = await this.alerts.task({
+      loadingTitle: 'Subiendo material',
+      loadingText: file.name,
+      action: () => this.assignments.addFile(Number(this.assignmentId()), file),
+      busy: this.busy,
     });
+    if (result) {
+      this.toast.success('Material adjuntado', file.name);
+      this.loadAssignment();
+    }
   }
 
-  protected addLink(): void {
-    if (!this.linkUrl.trim()) {
+  protected async addLink(): Promise<void> {
+    const url = this.linkUrl.trim();
+    if (!url) {
       return;
     }
-    this.assignments.addLink(Number(this.assignmentId()), { url: this.linkUrl.trim() }).subscribe({
-      next: () => {
-        this.linkUrl = '';
-        this.toast.success('Enlace agregado');
-        this.loadAssignment();
-      },
+    const result = await this.alerts.task({
+      loadingTitle: 'Agregando enlace',
+      action: () => this.assignments.addLink(Number(this.assignmentId()), { url }),
+      busy: this.busy,
     });
+    if (result) {
+      this.linkUrl = '';
+      this.toast.success('Enlace agregado');
+      this.loadAssignment();
+    }
   }
 
-  protected removeAttachment(attachment: AttachmentResponse): void {
-    this.assignments.removeAttachment(Number(this.assignmentId()), attachment.id).subscribe({
-      next: () => {
-        this.toast.success('Adjunto eliminado');
-        this.loadAssignment();
-      },
+  protected async removeAttachment(attachment: AttachmentResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Quitar material',
+      text: `Se eliminara "${attachment.label || attachment.file?.originalName || 'el adjunto'}" del trabajo.`,
+      confirmText: 'Si, quitar',
+      tone: 'danger',
+      action: () => this.assignments.removeAttachment(Number(this.assignmentId()), attachment.id),
+      successTitle: 'Material eliminado',
+      busy: this.busy,
     });
+    if (result !== null) {
+      this.loadAssignment();
+    }
   }
 
   protected openGrade(item: SubmissionResponse): void {
@@ -371,31 +384,37 @@ export class TeacherAssignmentDetailPage implements OnInit {
     this.returnToStudent = true;
   }
 
-  protected saveGrade(): void {
+  protected async saveGrade(): Promise<void> {
     const target = this.grading();
-    if (!target || this.score === null || this.saving()) {
+    const max = this.assignment()?.maxScore ?? 20;
+    if (!target || this.saving()) {
       return;
     }
-    this.saving.set(true);
-    this.submissionsService
-      .grade(target.id, {
-        score: this.score,
-        feedback: this.feedback || null,
-        returnToStudent: this.returnToStudent,
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.grading.set(null);
-          this.toast.success('Nota registrada');
-          this.loadSubmissions();
-          this.loadAssignment();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(errorMessageOf(error));
-        },
-      });
+    if (this.score === null || this.score < 0 || this.score > max) {
+      await this.alerts.warning('Nota invalida', `Ingresa una nota entre 0 y ${max}.`);
+      return;
+    }
+    const score = this.score;
+    const result = await this.alerts.run({
+      title: 'Registrar calificacion',
+      text: `${target.studentName}: ${score} / ${max}.` +
+        (this.returnToStudent ? ' El alumno sera notificado.' : ''),
+      confirmText: 'Si, calificar',
+      tone: 'success',
+      action: () =>
+        this.submissionsService.grade(target.id, {
+          score,
+          feedback: this.feedback || null,
+          returnToStudent: this.returnToStudent,
+        }),
+      successTitle: 'Nota registrada',
+      busy: this.saving,
+    });
+    if (result) {
+      this.grading.set(null);
+      this.loadSubmissions();
+      this.loadAssignment();
+    }
   }
 
   protected statusOf(item: AssignmentResponse) {

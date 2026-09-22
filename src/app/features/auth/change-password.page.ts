@@ -4,10 +4,8 @@ import { Router } from '@angular/router';
 import { AccessService } from '../../core/auth/access.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionStore } from '../../core/auth/session.store';
-import { errorMessageOf } from '../../core/http/error.interceptor';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { Icon } from '../../shared/ui/icon';
-import { Spinner } from '../../shared/ui/spinner';
 
 const matchPasswords = (group: AbstractControl) => {
   const password = group.get('newPassword')?.value;
@@ -18,10 +16,10 @@ const matchPasswords = (group: AbstractControl) => {
 @Component({
   selector: 'app-change-password-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, Icon, Spinner],
+  imports: [ReactiveFormsModule, Icon],
   template: `
     <div class="flex min-h-dvh items-center justify-center bg-canvas px-5 py-12">
-      <div class="card card-pad w-full max-w-md">
+      <div class="card card-pad modal-panel w-full max-w-md">
         <span class="inline-flex rounded-xl bg-navy-50 p-2.5 text-navy-600">
           <app-icon name="lock" [size]="22" />
         </span>
@@ -72,38 +70,19 @@ const matchPasswords = (group: AbstractControl) => {
             }
           </div>
 
-          @if (errorMessage()) {
-            <p
-              class="rounded-xl border border-blush-300 bg-blush-100 px-3.5 py-3 text-sm
-                text-blush-700"
-              role="alert"
-            >
-              {{ errorMessage() }}
-            </p>
-          }
-
           <div class="flex gap-2 pt-2">
             @if (!mustChange()) {
-              <button
-                type="button"
-                class="flex-1 rounded-xl border border-navy-200 px-4 py-2.5 text-sm font-semibold
-                  text-navy-600 transition hover:bg-navy-50"
-                (click)="cancel()"
-              >
+              <button type="button" class="btn btn-secondary flex-1 py-2.5" (click)="cancel()">
                 Cancelar
               </button>
             }
             <button
               type="submit"
-              class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-navy-800 px-4 py-2.5
-                text-sm font-semibold text-white transition hover:bg-navy-900
-                disabled:cursor-not-allowed disabled:opacity-60"
+              class="btn btn-primary flex-1 py-2.5"
+              [class.is-busy]="loading()"
               [disabled]="loading()"
             >
-              @if (loading()) {
-                <app-spinner [size]="18" />
-              }
-              Guardar
+              <span>Guardar</span>
             </button>
           </div>
         </form>
@@ -117,10 +96,9 @@ export class ChangePasswordPage {
   private readonly session = inject(SessionStore);
   private readonly access = inject(AccessService);
   private readonly router = inject(Router);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(false);
-  protected readonly errorMessage = signal('');
   protected readonly mustChange = this.session.mustChangePassword;
 
   protected readonly form = this.formBuilder.nonNullable.group(
@@ -138,19 +116,21 @@ export class ChangePasswordPage {
       return;
     }
 
-    this.loading.set(true);
-    this.errorMessage.set('');
-
-    this.authService.changePassword(this.form.getRawValue()).subscribe({
-      next: () => {
-        this.toast.success('Contrasenia actualizada', 'Vuelve a iniciar sesion con la nueva clave');
-        this.authService.endSession();
-      },
-      error: (error: unknown) => {
-        this.loading.set(false);
-        this.errorMessage.set(errorMessageOf(error, 'No se pudo actualizar la contrasenia'));
-      },
-    });
+    void this.alerts
+      .run({
+        title: 'Cambiar contrasenia',
+        text: 'Se cerraran tus sesiones abiertas y deberas ingresar con la nueva clave.',
+        confirmText: 'Si, cambiar',
+        action: () => this.authService.changePassword(this.form.getRawValue()),
+        successTitle: 'Contrasenia actualizada',
+        successText: 'Vuelve a iniciar sesion con tu nueva clave.',
+        busy: this.loading,
+      })
+      .then((result) => {
+        if (result) {
+          this.authService.endSession();
+        }
+      });
   }
 
   protected cancel(): void {

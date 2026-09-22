@@ -2,19 +2,31 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Icon } from './icon';
 import { Toast, ToastKind, ToastService } from '../../core/ui/toast.service';
 
-const STYLES: Record<ToastKind, { wrapper: string; icon: string; name: string }> = {
+const STYLES: Record<ToastKind, { wrapper: string; icon: string; bar: string; name: string }> = {
   success: {
-    wrapper: 'border-mint-600/20 bg-mint-100',
-    icon: 'text-mint-600',
+    wrapper: 'border-mint-600/20 bg-white',
+    icon: 'bg-mint-100 text-mint-600',
+    bar: 'bg-mint-600',
     name: 'check-circle',
   },
   error: {
-    wrapper: 'border-blush-600/20 bg-blush-100',
-    icon: 'text-blush-700',
+    wrapper: 'border-blush-600/20 bg-white',
+    icon: 'bg-blush-100 text-blush-700',
+    bar: 'bg-blush-600',
     name: 'alert-circle',
   },
-  warning: { wrapper: 'border-sun-400/30 bg-sun-100', icon: 'text-sun-700', name: 'alert-triangle' },
-  info: { wrapper: 'border-navy-200 bg-navy-50', icon: 'text-navy-600', name: 'info' },
+  warning: {
+    wrapper: 'border-sun-400/40 bg-white',
+    icon: 'bg-sun-100 text-sun-700',
+    bar: 'bg-sun-400',
+    name: 'alert-triangle',
+  },
+  info: {
+    wrapper: 'border-navy-200 bg-white',
+    icon: 'bg-navy-50 text-navy-600',
+    bar: 'bg-navy-500',
+    name: 'info',
+  },
 };
 
 @Component({
@@ -23,34 +35,41 @@ const STYLES: Record<ToastKind, { wrapper: string; icon: string; name: string }>
   imports: [Icon],
   template: `
     <div
-      class="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4
+      class="pointer-events-none fixed inset-x-0 top-4 z-[70] flex flex-col items-center gap-2 px-4
         sm:inset-x-auto sm:right-6 sm:items-end"
       aria-live="polite"
     >
       @for (toast of toasts(); track toast.id) {
         <div
-          class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border p-3.5
-            shadow-lg shadow-navy-900/5"
+          animate.enter="toast-in"
+          animate.leave="toast-out"
+          class="pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden
+            rounded-2xl border p-3.5 shadow-xl shadow-navy-900/10"
           [class]="styleOf(toast).wrapper"
           role="status"
         >
-          <span [class]="styleOf(toast).icon">
-            <app-icon [name]="styleOf(toast).name" [size]="20" />
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl" [class]="styleOf(toast).icon">
+            <app-icon [name]="styleOf(toast).name" [size]="18" />
           </span>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 pt-0.5">
             <p class="text-sm font-semibold text-navy-900">{{ toast.title }}</p>
             @if (toast.detail) {
-              <p class="mt-0.5 text-xs text-navy-600">{{ toast.detail }}</p>
+              <p class="mt-0.5 text-xs text-navy-500">{{ toast.detail }}</p>
             }
           </div>
           <button
             type="button"
-            class="rounded-md p-1 text-navy-400 transition hover:bg-white/60 hover:text-navy-700"
+            class="btn-icon"
             (click)="dismiss(toast.id)"
             aria-label="Cerrar notificacion"
           >
-            <app-icon name="x" [size]="16" />
+            <app-icon name="x" [size]="15" />
           </button>
+          <span
+            class="toast-progress absolute inset-x-0 bottom-0 h-0.5 opacity-60"
+            [class]="styleOf(toast).bar"
+            [style.animation-duration.ms]="toast.duration"
+          ></span>
         </div>
       }
     </div>

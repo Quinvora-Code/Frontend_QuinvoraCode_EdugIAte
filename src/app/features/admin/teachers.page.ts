@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PeopleService } from '../../core/api/people.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { TeacherResponse, TeacherStatus } from '../../core/models/people.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { PersonFields } from '../../shared/components/person-fields';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { TEACHER_STATUS } from '../../shared/labels';
@@ -46,8 +45,7 @@ import { Spinner } from '../../shared/ui/spinner';
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900"
+        class="btn btn-primary"
         (click)="openForm()"
       >
         <app-icon name="plus" [size]="16" />
@@ -95,7 +93,7 @@ import { Spinner } from '../../shared/ui/spinner';
                     <div class="flex justify-end gap-1">
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         (click)="openForm(teacher)"
                         aria-label="Editar"
                       >
@@ -109,6 +107,7 @@ import { Spinner } from '../../shared/ui/spinner';
                             ? 'text-blush-600 hover:bg-blush-100'
                             : 'text-mint-600 hover:bg-mint-100'
                         "
+                        [disabled]="acting()"
                         (click)="toggle(teacher)"
                         [attr.aria-label]="teacher.status === 'ACTIVE' ? 'Desactivar' : 'Activar'"
                       >
@@ -178,23 +177,18 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="formOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
             [disabled]="saving()"
             (click)="save()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar
           </button>
         </div>
@@ -205,9 +199,10 @@ import { Spinner } from '../../shared/ui/spinner';
 export class TeachersPage implements OnInit {
   private readonly people = inject(PeopleService);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
+  protected readonly acting = signal(false);
   protected readonly saving = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<TeacherResponse | null>(null);
@@ -290,10 +285,12 @@ export class TeachersPage implements OnInit {
     this.formOpen.set(true);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
-      this.toast.warning('Revisa los campos obligatorios');
+      if (this.form.invalid) {
+        void this.alerts.warning('Revisa el formulario', 'Completa los campos obligatorios marcados en rojo.');
+      }
       return;
     }
 
@@ -316,38 +313,49 @@ export class TeachersPage implements OnInit {
       createCredentials: value.createCredentials,
     };
 
-    this.saving.set(true);
     const editing = this.editing();
-    const request$ = editing
-      ? this.people.updateTeacher(editing.id, payload)
-      : this.people.createTeacher(payload);
-
-    request$.subscribe({
-      next: (teacher) => {
-        this.saving.set(false);
-        this.formOpen.set(false);
-        this.toast.success(
-          editing ? 'Docente actualizado' : 'Docente registrado',
-          teacher.username ? `Usuario: ${teacher.username}` : undefined,
-        );
-        this.load(this.page().page);
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const fullName = `${payload.person.firstName} ${payload.person.paternalSurname}`.trim();
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar docente',
+      text: editing
+        ? `Se actualizaran los datos de ${fullName}.`
+        : `Se registrara a ${fullName}` +
+          (payload.createCredentials ? ' y se le creara una cuenta de acceso.' : '.'),
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        editing ? this.people.updateTeacher(editing.id, payload) : this.people.createTeacher(payload),
+      successTitle: editing ? 'Docente actualizado' : 'Docente registrado',
+      successText: (saved) =>
+        !editing && saved.username
+          ? `Usuario: ${saved.username}. Debera cambiar su contrasena inicial al ingresar.`
+          : undefined,
+      persistentSuccess: !editing && !!payload.createCredentials,
+      busy: this.saving,
     });
+    if (result) {
+      this.formOpen.set(false);
+      this.load(this.page().page);
+    }
   }
 
-  protected toggle(teacher: TeacherResponse): void {
+  protected async toggle(teacher: TeacherResponse): Promise<void> {
     const status: TeacherStatus = teacher.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    this.people.changeTeacherStatus(teacher.id, status).subscribe({
-      next: () => {
-        this.toast.success(status === 'ACTIVE' ? 'Docente activado' : 'Docente desactivado');
-        this.load(this.page().page);
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const deactivate = status === 'INACTIVE';
+    const name = teacher.person.fullName ?? `${teacher.person.firstName} ${teacher.person.paternalSurname}`;
+    const result = await this.alerts.run({
+      title: deactivate ? 'Desactivar docente' : 'Activar docente',
+      text: deactivate
+        ? `${name} no podra ingresar al portal mientras este inactivo.`
+        : `${name} podra volver a ingresar al portal.`,
+      confirmText: deactivate ? 'Si, desactivar' : 'Si, activar',
+      tone: deactivate ? 'danger' : 'success',
+      action: () => this.people.changeTeacherStatus(teacher.id, status),
+      successTitle: deactivate ? 'Docente desactivado' : 'Docente activado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
   protected statusOf(teacher: TeacherResponse) {

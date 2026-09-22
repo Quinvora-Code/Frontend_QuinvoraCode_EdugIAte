@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { PeopleService } from '../../core/api/people.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   AcademicYearResponse,
   GradeResponse,
@@ -11,7 +10,7 @@ import {
   Shift,
 } from '../../core/models/academic.models';
 import { TeacherResponse } from '../../core/models/people.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { SHIFT_LABELS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
@@ -34,8 +33,7 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900"
+        class="btn btn-primary"
         (click)="openForm()"
       >
         <app-icon name="plus" [size]="16" />
@@ -63,7 +61,7 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
               <div class="flex gap-1">
                 <button
                   type="button"
-                  class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                  class="btn-icon"
                   (click)="openForm(section)"
                   aria-label="Editar salon"
                 >
@@ -77,6 +75,7 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
                       ? 'text-blush-600 hover:bg-blush-100'
                       : 'text-mint-600 hover:bg-mint-100'
                   "
+                  [disabled]="acting()"
                   (click)="toggle(section)"
                   [attr.aria-label]="section.active ? 'Desactivar' : 'Activar'"
                 >
@@ -191,16 +190,16 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="formOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="save()"
           >
             Guardar
@@ -213,10 +212,12 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
 export class SectionsPage implements OnInit {
   private readonly academic = inject(AcademicService);
   private readonly people = inject(PeopleService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly shifts = SHIFTS;
   protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<SectionResponse | null>(null);
   protected readonly sections = signal<SectionResponse[]>([]);
@@ -273,35 +274,48 @@ export class SectionsPage implements OnInit {
     this.formOpen.set(true);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     const payload: SectionRequest = {
       ...this.draft,
       academicYearId: this.selectedYear ?? this.draft.academicYearId,
       name: this.draft.name.trim().toUpperCase(),
     };
+    if (!payload.name) {
+      await this.alerts.warning('Faltan datos', 'Ingresa el nombre del salon.');
+      return;
+    }
     const editing = this.editing();
-    const request$ = editing
-      ? this.academic.updateSection(editing.id, payload)
-      : this.academic.createSection(payload);
-
-    request$.subscribe({
-      next: () => {
-        this.formOpen.set(false);
-        this.toast.success(editing ? 'Salon actualizado' : 'Salon creado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar salon',
+      text: editing ? `Se actualizara el salon ${payload.name}.` : `Se creara el salon ${payload.name}.`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        editing ? this.academic.updateSection(editing.id, payload) : this.academic.createSection(payload),
+      successTitle: editing ? 'Salon actualizado' : 'Salon registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.formOpen.set(false);
+      this.load();
+    }
   }
 
-  protected toggle(section: SectionResponse): void {
-    this.academic.changeSectionStatus(section.id, !section.active).subscribe({
-      next: () => {
-        this.toast.success(section.active ? 'Salon desactivado' : 'Salon activado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+  protected async toggle(section: SectionResponse): Promise<void> {
+    const deactivate = section.active;
+    const result = await this.alerts.run({
+      title: deactivate ? 'Desactivar salon' : 'Activar salon',
+      text: deactivate
+        ? `El salon ${section.name} dejara de aceptar matriculas y horarios nuevos.`
+        : `El salon ${section.name} volvera a estar disponible.`,
+      confirmText: deactivate ? 'Si, desactivar' : 'Si, activar',
+      tone: deactivate ? 'danger' : 'success',
+      action: () => this.academic.changeSectionStatus(section.id, !section.active),
+      successTitle: deactivate ? 'Salon desactivado' : 'Salon activado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load();
+    }
   }
 
   protected occupancy(section: SectionResponse): number {

@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AcademicService } from '../../core/api/academic.service';
 import { AssignmentsService } from '../../core/api/assignments.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { CourseAssignmentResponse } from '../../core/models/academic.models';
 import {
   AssignmentResponse,
@@ -13,7 +12,7 @@ import {
   AssignmentType,
 } from '../../core/models/assignment.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { fromLocalInput, nowInput, plusDaysInput, toLocalInput } from '../../core/utils/datetime';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { ASSIGNMENT_STATUS } from '../../shared/labels';
@@ -69,8 +68,7 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900"
+        class="btn btn-primary"
         (click)="openCreate()"
       >
         <app-icon name="plus" [size]="16" />
@@ -134,8 +132,9 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
                       @if (item.status === 'DRAFT') {
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-mint-600 transition hover:bg-mint-100"
+                          class="btn-icon btn-icon-success"
                           title="Publicar"
+                          [disabled]="acting()"
                           (click)="publish(item)"
                         >
                           <app-icon name="send" [size]="16" />
@@ -144,8 +143,9 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
                       @if (item.status === 'PUBLISHED') {
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-sun-700 transition hover:bg-sun-100"
+                          class="btn-icon btn-icon-warning"
                           title="Cerrar entregas"
+                          [disabled]="acting()"
                           (click)="close(item)"
                         >
                           <app-icon name="lock" [size]="16" />
@@ -153,7 +153,7 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
                       }
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         title="Editar"
                         (click)="openEdit(item)"
                       >
@@ -161,7 +161,7 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
                       </button>
                       <a
                         [routerLink]="['/docente/trabajos', item.id]"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         title="Ver entregas"
                       >
                         <app-icon name="eye" [size]="16" />
@@ -296,23 +296,18 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="formOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
             [disabled]="saving()"
             (click)="save()"
+            [class.is-busy]="saving()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar
           </button>
         </div>
@@ -324,13 +319,14 @@ export class TeacherAssignmentsPage implements OnInit {
   private readonly assignments = inject(AssignmentsService);
   private readonly academic = inject(AcademicService);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly types = TYPES;
   protected readonly statusFilters = STATUS_FILTERS;
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<AssignmentResponse | null>(null);
   protected readonly page = signal<PageResponse<AssignmentResponse>>(emptyPage());
@@ -404,7 +400,7 @@ export class TeacherAssignmentsPage implements OnInit {
     this.formOpen.set(true);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
@@ -423,42 +419,53 @@ export class TeacherAssignmentsPage implements OnInit {
       latePenaltyPercent: value.allowLate ? value.latePenaltyPercent : 0,
     };
 
-    this.saving.set(true);
     const editing = this.editing();
-    const request$ = editing
-      ? this.assignments.update(editing.id, payload)
-      : this.assignments.create(payload);
-
-    request$.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.formOpen.set(false);
-        this.toast.success(editing ? 'Trabajo actualizado' : 'Trabajo creado');
-        this.load(this.page().page);
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar trabajo',
+      text: editing
+        ? `Se actualizara "${payload.title}".`
+        : `Se creara "${payload.title}" como borrador. Podras publicarlo cuando este listo.`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        editing ? this.assignments.update(editing.id, payload) : this.assignments.create(payload),
+      successTitle: editing ? 'Trabajo actualizado' : 'Trabajo registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.formOpen.set(false);
+      this.load(this.page().page);
+    }
   }
 
-  protected publish(item: AssignmentResponse): void {
-    this.assignments.publish(item.id).subscribe({
-      next: () => {
-        this.toast.success('Trabajo publicado', 'Los alumnos ya pueden verlo');
-        this.load(this.page().page);
-      },
+  protected async publish(item: AssignmentResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Publicar trabajo',
+      text: `"${item.title}" sera visible para los alumnos y recibiran una notificacion.`,
+      confirmText: 'Si, publicar',
+      tone: 'success',
+      action: () => this.assignments.publish(item.id),
+      successTitle: 'Trabajo publicado',
+      successText: 'Los alumnos ya pueden verlo.',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
-  protected close(item: AssignmentResponse): void {
-    this.assignments.close(item.id).subscribe({
-      next: () => {
-        this.toast.success('Trabajo cerrado');
-        this.load(this.page().page);
-      },
+  protected async close(item: AssignmentResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Cerrar entregas',
+      text: `Los alumnos ya no podran entregar "${item.title}".`,
+      confirmText: 'Si, cerrar',
+      tone: 'danger',
+      action: () => this.assignments.close(item.id),
+      successTitle: 'Trabajo cerrado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
   protected statusOf(item: AssignmentResponse) {

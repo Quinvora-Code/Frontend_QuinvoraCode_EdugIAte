@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NotificationsService } from '../../core/api/notifications.service';
 import { NotificationResponse, NotificationType } from '../../core/models/announcement.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { ToastService } from '../../core/ui/toast.service';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Paginator } from '../../shared/ui/paginator';
@@ -27,8 +28,9 @@ const ICONS: Record<NotificationType, string> = {
     <app-page-header title="Notificaciones" subtitle="Avisos generados por el sistema">
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl border border-navy-200 px-3.5 py-2 text-sm
-          font-semibold text-navy-600 transition hover:bg-navy-50"
+        class="btn btn-secondary"
+        [class.is-busy]="marking()"
+        [disabled]="marking() || !hasUnread()"
         (click)="markAll()"
       >
         <app-icon name="check-circle" [size]="16" />
@@ -59,8 +61,9 @@ const ICONS: Record<NotificationType, string> = {
               @if (!item.read) {
                 <button
                   type="button"
-                  class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium text-navy-500
-                    transition hover:bg-white hover:text-navy-800"
+                  class="btn btn-soft btn-sm shrink-0"
+                  [class.is-busy]="pending().includes(item.id)"
+                  [disabled]="pending().includes(item.id)"
                   (click)="markOne(item.id)"
                 >
                   Marcar leida
@@ -90,9 +93,13 @@ const ICONS: Record<NotificationType, string> = {
 })
 export class NotificationsPage implements OnInit {
   private readonly service = inject(NotificationsService);
+  private readonly toast = inject(ToastService);
 
   protected readonly loading = signal(true);
   protected readonly page = signal<PageResponse<NotificationResponse>>(emptyPage());
+  protected readonly marking = signal(false);
+  protected readonly pending = signal<number[]>([]);
+  protected readonly hasUnread = computed(() => this.page().content.some((item) => !item.read));
 
   ngOnInit(): void {
     this.load(0);
@@ -110,24 +117,40 @@ export class NotificationsPage implements OnInit {
   }
 
   protected markOne(notificationId: number): void {
+    if (this.pending().includes(notificationId)) {
+      return;
+    }
+    this.pending.update((ids) => [...ids, notificationId]);
+    const release = () => this.pending.update((ids) => ids.filter((id) => id !== notificationId));
     this.service.markAsRead(notificationId).subscribe({
-      next: () =>
+      next: () => {
+        release();
         this.page.update((current) => ({
           ...current,
           content: current.content.map((item) =>
             item.id === notificationId ? { ...item, read: true } : item,
           ),
-        })),
+        }));
+      },
+      error: release,
     });
   }
 
   protected markAll(): void {
+    if (this.marking()) {
+      return;
+    }
+    this.marking.set(true);
     this.service.markAllAsRead().subscribe({
-      next: () =>
+      next: () => {
+        this.marking.set(false);
         this.page.update((current) => ({
           ...current,
           content: current.content.map((item) => ({ ...item, read: true })),
-        })),
+        }));
+        this.toast.success('Listo', 'Todas las notificaciones quedaron leidas');
+      },
+      error: () => this.marking.set(false),
     });
   }
 

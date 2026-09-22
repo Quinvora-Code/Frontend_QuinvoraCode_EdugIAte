@@ -10,6 +10,7 @@ import {
   ClassState,
   TeacherClassResponse,
 } from '../../core/models/attendance.models';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { ATTENDANCE_STATUS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -71,8 +72,9 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
             @for (item of classes(); track item.scheduleSlotId) {
               <button
                 type="button"
-                class="w-full rounded-xl border px-4 py-3 text-left transition"
+                class="card-interactive w-full rounded-xl border px-4 py-3 text-left"
                 [class]="stateStyle(item.state)"
+                [disabled]="loadingSession()"
                 [class.ring-2]="session()?.courseAssignmentId === item.courseAssignmentId"
                 [class.ring-navy-700]="session()?.courseAssignmentId === item.courseAssignmentId"
                 (click)="openSession(item)"
@@ -160,6 +162,7 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
                               font-semibold transition disabled:cursor-not-allowed
                               disabled:opacity-50"
                             [class]="buttonClass(record.status, status)"
+                            [class.status-pop]="record.status === status"
                             [disabled]="!current.editable"
                             (click)="setStatus(record.studentId, status)"
                           >
@@ -216,24 +219,22 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
               <div class="flex gap-2">
                 <button
                   type="button"
-                  class="rounded-xl border border-navy-200 px-3.5 py-2 text-sm font-semibold
-                    text-navy-600 transition hover:bg-navy-50"
+                  class="btn btn-secondary"
+                  [disabled]="saving()"
                   (click)="markAll('PRESENT')"
                 >
-                  Todos presentes
+                  <app-icon name="check-circle" [size]="16" />
+                  <span>Todos presentes</span>
                 </button>
                 <button
                   type="button"
-                  class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-                    font-semibold text-white transition hover:bg-navy-900
-                    disabled:cursor-not-allowed disabled:opacity-60"
+                  class="btn btn-primary"
+                  [class.is-busy]="saving()"
                   [disabled]="saving()"
                   (click)="save()"
                 >
-                  @if (saving()) {
-                    <app-spinner [size]="16" />
-                  }
-                  Guardar asistencia
+                  <app-icon name="save" [size]="16" />
+                  <span>Guardar asistencia</span>
                 </button>
               </div>
             </footer>
@@ -252,6 +253,7 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
 export class TeacherAttendancePage implements OnInit {
   private readonly service = inject(AttendanceService);
   private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly statuses = STATUSES;
   protected readonly loadingClasses = signal(true);
@@ -329,9 +331,13 @@ export class TeacherAttendancePage implements OnInit {
     this.draft.update((records) => records.map((record) => ({ ...record, status })));
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     const current = this.session();
     if (!current || this.saving()) {
+      return;
+    }
+    if (!current.withinLiveWindow && !this.reason.trim()) {
+      await this.alerts.warning('Motivo requerido', 'Indica el motivo de la correccion antes de guardar.');
       return;
     }
 
@@ -342,19 +348,33 @@ export class TeacherAttendancePage implements OnInit {
       minutesLate: record.status === 'LATE' ? record.minutesLate : null,
     }));
 
-    this.saving.set(true);
-    this.service.save(current.id, { records, reason: this.reason || null }).subscribe({
-      next: (session) => {
-        this.saving.set(false);
-        this.applySession(session);
-        this.toast.success('Asistencia guardada', `${session.summary.present} presentes de ${session.summary.total}`);
-        this.refreshClassState(session);
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const counts = this.countDraft();
+    const text = current.withinLiveWindow
+      ? `${counts.PRESENT} presentes, ${counts.LATE} tardanzas, ${counts.ABSENT} faltas y ${counts.JUSTIFIED} justificadas.`
+      : `Esta correccion consumira una de tus ${current.remainingEdits} modificacion(es) disponibles.`;
+
+    const session = await this.alerts.run({
+      title: current.withinLiveWindow ? 'Guardar asistencia' : 'Registrar correccion',
+      text,
+      confirmText: 'Si, guardar',
+      tone: current.withinLiveWindow ? 'primary' : 'warning',
+      action: () => this.service.save(current.id, { records, reason: this.reason || null }),
+      successTitle: 'Asistencia guardada',
+      successText: (saved) => `${saved.summary.present} presentes de ${saved.summary.total} alumnos`,
+      busy: this.saving,
     });
+    if (session) {
+      this.applySession(session);
+      this.refreshClassState(session);
+    }
+  }
+
+  private countDraft(): Record<AttendanceStatus, number> {
+    const counts: Record<AttendanceStatus, number> = { PRESENT: 0, LATE: 0, ABSENT: 0, JUSTIFIED: 0 };
+    for (const record of this.draft()) {
+      counts[record.status]++;
+    }
+    return counts;
   }
 
   protected buttonClass(current: AttendanceStatus, status: AttendanceStatus): string {

@@ -3,19 +3,17 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { PeopleService } from '../../core/api/people.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { AcademicYearResponse, SectionResponse } from '../../core/models/academic.models';
 import { PromotionPreviewResponse, PromotionResultResponse } from '../../core/models/people.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
-import { Spinner } from '../../shared/ui/spinner';
 
 @Component({
   selector: 'app-promotions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, Icon, Spinner, EmptyState, FormsModule, DecimalPipe],
+  imports: [PageHeader, Icon, EmptyState, FormsModule, DecimalPipe],
   template: `
     <app-page-header
       title="Promocion de salones"
@@ -57,15 +55,11 @@ import { Spinner } from '../../shared/ui/spinner';
         <div class="flex items-end">
           <button
             type="button"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-800 px-4
-              py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-50"
-            [disabled]="!sourceSectionId || !targetYearId || loadingPreview()"
+            class="btn btn-primary btn-block py-2.5"
+            [class.is-busy]="loadingPreview()"
+            [disabled]="loadingPreview()"
             (click)="loadPreview()"
           >
-            @if (loadingPreview()) {
-              <app-spinner [size]="16" />
-            }
             Ver candidatos
           </button>
         </div>
@@ -207,15 +201,11 @@ import { Spinner } from '../../shared/ui/spinner';
 
           <button
             type="button"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-800 px-4
-              py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-50"
-            [disabled]="!targetSectionId || executing()"
+            class="btn btn-primary btn-block py-2.5"
+            [class.is-busy]="executing()"
+            [disabled]="executing()"
             (click)="execute()"
           >
-            @if (executing()) {
-              <app-spinner [size]="16" />
-            }
             Ejecutar promocion
           </button>
         </aside>
@@ -234,7 +224,7 @@ import { Spinner } from '../../shared/ui/spinner';
 export class PromotionsPage implements OnInit {
   private readonly people = inject(PeopleService);
   private readonly academic = inject(AcademicService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loadingPreview = signal(false);
   protected readonly executing = signal(false);
@@ -296,10 +286,7 @@ export class PromotionsPage implements OnInit {
         this.targetSectionId = response.suggestedTargetSections[0]?.id ?? null;
         this.loadingPreview.set(false);
       },
-      error: (error: unknown) => {
-        this.loadingPreview.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+      error: () => this.loadingPreview.set(false),
     });
   }
 
@@ -311,33 +298,36 @@ export class PromotionsPage implements OnInit {
     );
   }
 
-  protected execute(): void {
+  protected async execute(): Promise<void> {
     if (!this.sourceSectionId || !this.targetSectionId || this.executing()) {
+      await this.alerts.warning('Faltan datos', 'Selecciona el salon destino antes de ejecutar.');
       return;
     }
-    this.executing.set(true);
-    this.people
-      .promote({
-        sourceSectionId: this.sourceSectionId,
-        targetSectionId: this.targetSectionId,
-        retainedStudentIds: this.retained(),
-        retainedSectionId: this.retainedSectionId,
-        notes: this.notes || null,
-      })
-      .subscribe({
-        next: (response) => {
-          this.executing.set(false);
-          this.result.set(response);
-          this.preview.set(null);
-          this.toast.success(
-            'Promocion ejecutada',
-            `${response.promotedCount} promovidos · ${response.retainedCount} repitentes`,
-          );
-        },
-        error: (error: unknown) => {
-          this.executing.set(false);
-          this.toast.error(errorMessageOf(error));
-        },
-      });
+    const total = this.preview()?.candidates.length ?? 0;
+    const retained = this.retained().length;
+    const request = {
+      sourceSectionId: this.sourceSectionId,
+      targetSectionId: this.targetSectionId,
+      retainedStudentIds: this.retained(),
+      retainedSectionId: this.retainedSectionId,
+      notes: this.notes || null,
+    };
+    const response = await this.alerts.run({
+      title: 'Ejecutar promocion',
+      text: `${total - retained} alumno(s) seran promovidos y ${retained} repetiran el grado. Esta accion no se puede deshacer.`,
+      confirmText: 'Si, ejecutar',
+      tone: 'warning',
+      action: () => this.people.promote(request),
+      successTitle: 'Promocion ejecutada',
+      successText: (value) => `${value.promotedCount} promovidos · ${value.retainedCount} repitentes`,
+      persistentSuccess: true,
+      busy: this.executing,
+    });
+    if (response) {
+      this.result.set(response);
+      this.preview.set(null);
+    }
   }
+
+
 }

@@ -194,10 +194,16 @@ export const routes: Routes = [
         title: 'Configuracion de asistencias · I.E CMCR',
       },
       {
+        path: 'docente/reportes',
+        canActivate: [moduleGuard('TEACHER_REPORTS')],
+        loadComponent: () => import('./features/admin/reports.page').then((m) => m.ReportsPage),
+        title: 'Informes · I.E CMCR',
+      },
+      {
         path: 'admin/reportes',
         canActivate: [moduleGuard('ADMIN_REPORTS')],
         loadComponent: () => import('./features/admin/reports.page').then((m) => m.ReportsPage),
-        title: 'Reportes · I.E CMCR',
+        title: 'Informes · I.E CMCR',
       },
       {
         path: 'direccion/usuarios',

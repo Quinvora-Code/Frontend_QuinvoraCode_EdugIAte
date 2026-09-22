@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { AnnouncementsService } from '../../core/api/announcements.service';
 import { SessionStore } from '../../core/auth/session.store';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   AnnouncementAudience,
   AnnouncementPriority,
@@ -14,6 +14,7 @@ import {
 } from '../../core/models/announcement.models';
 import { CourseAssignmentResponse, SectionResponse } from '../../core/models/academic.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { ANNOUNCEMENT_AUDIENCE, ANNOUNCEMENT_PRIORITY, ANNOUNCEMENT_STATUS } from '../../shared/labels';
@@ -54,8 +55,7 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900"
+        class="btn btn-primary"
         (click)="openCreate()"
       >
         <app-icon name="plus" [size]="16" />
@@ -104,8 +104,9 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
                       @if (item.status === 'DRAFT') {
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-mint-600 transition hover:bg-mint-100"
+                          class="btn-icon btn-icon-success"
                           title="Publicar"
+                          [disabled]="acting()"
                           (click)="publish(item)"
                         >
                           <app-icon name="send" [size]="16" />
@@ -114,8 +115,9 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
                       @if (item.status === 'PUBLISHED') {
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                          class="btn-icon"
                           title="Archivar"
+                          [disabled]="acting()"
                           (click)="archive(item)"
                         >
                           <app-icon name="inbox" [size]="16" />
@@ -123,7 +125,7 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
                       }
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                        class="btn-icon"
                         title="Editar"
                         (click)="openEdit(item)"
                       >
@@ -131,8 +133,9 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
                       </button>
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 text-blush-600 transition hover:bg-blush-100"
+                        class="btn-icon btn-icon-danger"
                         title="Eliminar"
+                          [disabled]="acting()"
                         (click)="remove(item)"
                       >
                         <app-icon name="trash" [size]="16" />
@@ -258,23 +261,18 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="formOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
             [disabled]="saving()"
             (click)="save()"
+            [class.is-busy]="saving()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar
           </button>
         </div>
@@ -287,12 +285,14 @@ export class AnnouncementsManagePage implements OnInit {
   private readonly academic = inject(AcademicService);
   private readonly session = inject(SessionStore);
   private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly audiences = AUDIENCES;
   protected readonly priorities = PRIORITIES;
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<AnnouncementResponse | null>(null);
   protected readonly page = signal<PageResponse<AnnouncementResponse>>(emptyPage());
@@ -390,9 +390,16 @@ export class AnnouncementsManagePage implements OnInit {
     this.imageName.set(file?.name ?? '');
   }
 
-  protected save(): void {
-    if (this.saving() || !this.draft.title.trim() || !this.draft.content.trim()) {
-      this.toast.warning('Completa el titulo y la descripcion');
+  protected async save(): Promise<void> {
+    if (this.saving()) {
+      return;
+    }
+    if (!this.draft.title.trim() || !this.draft.content.trim()) {
+      await this.alerts.warning('Faltan datos', 'Completa el titulo y la descripcion del anuncio.');
+      return;
+    }
+    if (this.showTargets() && !this.selectedSections().length) {
+      await this.alerts.warning('Sin destinatarios', 'Selecciona al menos una seccion.');
       return;
     }
 
@@ -406,55 +413,80 @@ export class AnnouncementsManagePage implements OnInit {
         : [],
     };
 
-    this.saving.set(true);
     const editing = this.editing();
-    const request$ = editing
-      ? this.service.update(editing.id, payload)
-      : this.service.create(payload);
-
-    request$.subscribe({
-      next: (saved) => {
-        if (this.imageFile) {
-          this.service.uploadImage(saved.id, this.imageFile).subscribe({
-            next: () => this.finishSave(!!editing),
-            error: () => this.finishSave(!!editing),
-          });
-          return;
-        }
-        this.finishSave(!!editing);
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const image = this.imageFile;
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar anuncio',
+      text: editing
+        ? `Se actualizara "${payload.title}".`
+        : `"${payload.title}" se guardara como borrador hasta que lo publiques.`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        (editing ? this.service.update(editing.id, payload) : this.service.create(payload)).pipe(
+          switchMap((saved) =>
+            image
+              ? this.service.uploadImage(saved.id, image).pipe(
+                  map(() => saved),
+                  catchError(() => {
+                    this.toast.warning('El anuncio se guardo, pero la imagen no se pudo subir');
+                    return of(saved);
+                  }),
+                )
+              : of(saved),
+          ),
+        ),
+      successTitle: editing ? 'Anuncio actualizado' : 'Anuncio registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.formOpen.set(false);
+      this.load(this.page().page);
+    }
   }
 
-  protected publish(item: AnnouncementResponse): void {
-    this.service.publish(item.id).subscribe({
-      next: () => {
-        this.toast.success('Anuncio publicado');
-        this.load(this.page().page);
-      },
+  protected async publish(item: AnnouncementResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Publicar anuncio',
+      text: `"${item.title}" se mostrara a su audiencia y se enviaran notificaciones.`,
+      confirmText: 'Si, publicar',
+      tone: 'success',
+      action: () => this.service.publish(item.id),
+      successTitle: 'Anuncio publicado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
-  protected archive(item: AnnouncementResponse): void {
-    this.service.archive(item.id).subscribe({
-      next: () => {
-        this.toast.success('Anuncio archivado');
-        this.load(this.page().page);
-      },
+  protected async archive(item: AnnouncementResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Archivar anuncio',
+      text: `"${item.title}" dejara de mostrarse en el muro.`,
+      confirmText: 'Si, archivar',
+      tone: 'warning',
+      action: () => this.service.archive(item.id),
+      successTitle: 'Anuncio archivado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
-  protected remove(item: AnnouncementResponse): void {
-    this.service.remove(item.id).subscribe({
-      next: () => {
-        this.toast.success('Anuncio eliminado');
-        this.load(this.page().page);
-      },
+  protected async remove(item: AnnouncementResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Eliminar anuncio',
+      text: `Se eliminara "${item.title}" de forma permanente.`,
+      confirmText: 'Si, eliminar',
+      tone: 'danger',
+      action: () => this.service.remove(item.id),
+      successTitle: 'Anuncio eliminado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load(this.page().page);
+    }
   }
 
   protected audienceLabel(audience: AnnouncementAudience): string {
@@ -471,13 +503,6 @@ export class AnnouncementsManagePage implements OnInit {
 
   protected statusOf(item: AnnouncementResponse) {
     return ANNOUNCEMENT_STATUS[item.status];
-  }
-
-  private finishSave(wasEditing: boolean): void {
-    this.saving.set(false);
-    this.formOpen.set(false);
-    this.toast.success(wasEditing ? 'Anuncio actualizado' : 'Anuncio creado');
-    this.load(this.page().page);
   }
 
   private emptyDraft(): AnnouncementRequest {

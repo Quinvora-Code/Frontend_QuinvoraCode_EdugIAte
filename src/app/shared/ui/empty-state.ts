@@ -6,8 +6,8 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <div class="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-      <span class="rounded-2xl bg-navy-50 p-3 text-navy-300">
+    <div class="enter-fade flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+      <span class="float-soft rounded-2xl bg-navy-50 p-3 text-navy-300">
         <app-icon [name]="icon()" [size]="28" />
       </span>
       <div>

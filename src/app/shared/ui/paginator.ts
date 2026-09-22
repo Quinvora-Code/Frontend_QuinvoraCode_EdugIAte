@@ -16,8 +16,7 @@ import { Icon } from './icon';
         <div class="flex items-center gap-1">
           <button
             type="button"
-            class="rounded-lg border border-navy-200 p-1.5 text-navy-600 transition
-              hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
+class="btn-icon border border-navy-200"
             [disabled]="first()"
             (click)="pageChange.emit(page() - 1)"
             aria-label="Pagina anterior"
@@ -29,8 +28,7 @@ import { Icon } from './icon';
           </span>
           <button
             type="button"
-            class="rounded-lg border border-navy-200 p-1.5 text-navy-600 transition
-              hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-40"
+class="btn-icon border border-navy-200"
             [disabled]="last()"
             (click)="pageChange.emit(page() + 1)"
             aria-label="Pagina siguiente"

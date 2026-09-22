@@ -3,10 +3,9 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { PeopleService } from '../../core/api/people.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { SectionResponse } from '../../core/models/academic.models';
 import { EnrollmentResponse, StudentResponse } from '../../core/models/people.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { ENROLLMENT_STATUS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -34,8 +33,7 @@ import { Spinner } from '../../shared/ui/spinner';
       </select>
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-50"
+        class="btn btn-primary"
         [disabled]="!selectedSection"
         (click)="openEnroll()"
       >
@@ -145,17 +143,16 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="enrollOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-50"
-            [disabled]="!selectedStudent()"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="enroll()"
           >
             Matricular
@@ -184,16 +181,16 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="transferring.set(null)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="transfer()"
           >
             Trasladar
@@ -206,7 +203,9 @@ import { Spinner } from '../../shared/ui/spinner';
 export class EnrollmentsPage implements OnInit {
   private readonly people = inject(PeopleService);
   private readonly academic = inject(AcademicService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
+
+  protected readonly saving = signal(false);
 
   protected readonly loading = signal(true);
   protected readonly enrollOpen = signal(false);
@@ -266,19 +265,25 @@ export class EnrollmentsPage implements OnInit {
       });
   }
 
-  protected enroll(): void {
+  protected async enroll(): Promise<void> {
     const student = this.selectedStudent();
-    if (!student || !this.selectedSection) {
+    const sectionId = this.selectedSection;
+    if (!student || !sectionId) {
+      await this.alerts.warning('Selecciona un alumno', 'Busca y elige al alumno que deseas matricular.');
       return;
     }
-    this.people.enroll(student.id, this.selectedSection).subscribe({
-      next: () => {
-        this.enrollOpen.set(false);
-        this.toast.success('Alumno matriculado');
-        this.refresh();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const result = await this.alerts.run({
+      title: 'Matricular alumno',
+      text: `${student.person.fullName} sera matriculado en ${this.sectionLabel(sectionId)}.`,
+      confirmText: 'Si, matricular',
+      action: () => this.people.enroll(student.id, sectionId),
+      successTitle: 'Alumno matriculado',
+      busy: this.saving,
     });
+    if (result) {
+      this.enrollOpen.set(false);
+      this.refresh();
+    }
   }
 
   protected openTransfer(item: EnrollmentResponse): void {
@@ -286,19 +291,33 @@ export class EnrollmentsPage implements OnInit {
     this.transferSection = this.selectedSection;
   }
 
-  protected transfer(): void {
+  protected async transfer(): Promise<void> {
     const target = this.transferring();
-    if (!target || !this.transferSection) {
+    const sectionId = this.transferSection;
+    if (!target || !sectionId) {
       return;
     }
-    this.people.transfer(target.studentId, this.transferSection).subscribe({
-      next: () => {
-        this.transferring.set(null);
-        this.toast.success('Alumno trasladado');
-        this.refresh();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    if (sectionId === target.sectionId) {
+      await this.alerts.warning('Mismo salon', 'Elige un salon distinto al actual.');
+      return;
+    }
+    const result = await this.alerts.run({
+      title: 'Trasladar alumno',
+      text: `${target.studentName} pasara de ${target.sectionName} a ${this.sectionLabel(sectionId)}.`,
+      confirmText: 'Si, trasladar',
+      tone: 'warning',
+      action: () => this.people.transfer(target.studentId, sectionId),
+      successTitle: 'Alumno trasladado',
+      busy: this.saving,
     });
+    if (result) {
+      this.transferring.set(null);
+      this.refresh();
+    }
+  }
+
+  private sectionLabel(sectionId: number): string {
+    return this.sections().find((section) => section.id === sectionId)?.displayName ?? 'el salon elegido';
   }
 
   protected statusOf(item: EnrollmentResponse) {

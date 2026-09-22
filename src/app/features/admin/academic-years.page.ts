@@ -2,13 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   AcademicPeriodRequest,
   AcademicYearRequest,
   AcademicYearResponse,
 } from '../../core/models/academic.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { ACADEMIC_YEAR_STATUS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -25,8 +24,7 @@ import { Spinner } from '../../shared/ui/spinner';
     <app-page-header title="Anios academicos" subtitle="Periodos y estado del anio escolar">
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold
-          text-white transition hover:bg-navy-900"
+        class="btn btn-primary"
         (click)="openYearForm()"
       >
         <app-icon name="plus" [size]="16" />
@@ -59,6 +57,7 @@ import { Spinner } from '../../shared/ui/spinner';
                     type="button"
                     class="rounded-xl bg-mint-100 px-3 py-1.5 text-xs font-semibold text-mint-600
                       transition hover:bg-mint-100/70"
+                    [disabled]="acting()"
                     (click)="activate(year)"
                   >
                     Activar
@@ -67,16 +66,14 @@ import { Spinner } from '../../shared/ui/spinner';
                 @if (year.status !== 'CLOSED') {
                   <button
                     type="button"
-                    class="rounded-xl border border-navy-200 px-3 py-1.5 text-xs font-semibold
-                      text-navy-600 transition hover:bg-navy-50"
+                    class="btn btn-secondary btn-sm"
                     (click)="openYearForm(year)"
                   >
                     Editar
                   </button>
                   <button
                     type="button"
-                    class="rounded-xl border border-navy-200 px-3 py-1.5 text-xs font-semibold
-                      text-navy-600 transition hover:bg-navy-50"
+                    class="btn btn-secondary btn-sm"
                     (click)="openPeriodForm(year)"
                   >
                     Agregar periodo
@@ -85,6 +82,7 @@ import { Spinner } from '../../shared/ui/spinner';
                     type="button"
                     class="rounded-xl bg-blush-100 px-3 py-1.5 text-xs font-semibold text-blush-700
                       transition hover:bg-blush-200"
+                    [disabled]="acting()"
                     (click)="close(year)"
                   >
                     Cerrar anio
@@ -117,6 +115,7 @@ import { Spinner } from '../../shared/ui/spinner';
                           type="button"
                           class="rounded-lg p-1 text-navy-300 transition hover:bg-navy-50
                             hover:text-blush-600"
+                          [disabled]="acting()"
                           (click)="deletePeriod(period.id)"
                           aria-label="Eliminar periodo"
                         >
@@ -181,16 +180,16 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="yearFormOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="saveYear()"
           >
             Guardar
@@ -247,16 +246,16 @@ import { Spinner } from '../../shared/ui/spinner';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="periodFormOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="savePeriod()"
           >
             Guardar
@@ -268,9 +267,11 @@ import { Spinner } from '../../shared/ui/spinner';
 })
 export class AcademicYearsPage implements OnInit {
   private readonly service = inject(AcademicService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly years = signal<AcademicYearResponse[]>([]);
   protected readonly yearFormOpen = signal(false);
   protected readonly periodFormOpen = signal(false);
@@ -303,20 +304,29 @@ export class AcademicYearsPage implements OnInit {
     this.yearFormOpen.set(true);
   }
 
-  protected saveYear(): void {
+  protected async saveYear(): Promise<void> {
     const editing = this.editingYear();
-    const request$ = editing
-      ? this.service.updateYear(editing.id, this.yearDraft)
-      : this.service.createYear(this.yearDraft);
-
-    request$.subscribe({
-      next: () => {
-        this.yearFormOpen.set(false);
-        this.toast.success(editing ? 'Anio actualizado' : 'Anio creado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const draft = { ...this.yearDraft };
+    if (!draft.name?.trim() || !draft.startDate || !draft.endDate) {
+      await this.alerts.warning('Faltan datos', 'Completa el nombre y las fechas del anio escolar.');
+      return;
+    }
+    if (draft.endDate <= draft.startDate) {
+      await this.alerts.warning('Fechas invalidas', 'La fecha de fin debe ser posterior al inicio.');
+      return;
+    }
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar anio escolar',
+      text: `${draft.name} (${draft.startDate} al ${draft.endDate}).`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () => (editing ? this.service.updateYear(editing.id, draft) : this.service.createYear(draft)),
+      successTitle: editing ? 'Anio actualizado' : 'Anio registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.yearFormOpen.set(false);
+      this.load();
+    }
   }
 
   protected openPeriodForm(year: AcademicYearResponse): void {
@@ -330,47 +340,74 @@ export class AcademicYearsPage implements OnInit {
     this.periodFormOpen.set(true);
   }
 
-  protected savePeriod(): void {
+  protected async savePeriod(): Promise<void> {
     const year = this.periodYear();
+    const draft = { ...this.periodDraft };
     if (!year) {
       return;
     }
-    this.service.addPeriod(year.id, this.periodDraft).subscribe({
-      next: () => {
-        this.periodFormOpen.set(false);
-        this.toast.success('Periodo agregado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    if (!draft.name.trim() || !draft.startDate || !draft.endDate || draft.endDate <= draft.startDate) {
+      await this.alerts.warning('Revisa el periodo', 'Ingresa un nombre y un rango de fechas valido.');
+      return;
+    }
+    const result = await this.alerts.run({
+      title: 'Agregar periodo',
+      text: `${draft.name} en ${year.name}.`,
+      confirmText: 'Si, agregar',
+      action: () => this.service.addPeriod(year.id, draft),
+      successTitle: 'Periodo agregado',
+      busy: this.saving,
     });
+    if (result) {
+      this.periodFormOpen.set(false);
+      this.load();
+    }
   }
 
-  protected deletePeriod(periodId: number): void {
-    this.service.deletePeriod(periodId).subscribe({
-      next: () => {
-        this.toast.success('Periodo eliminado');
-        this.load();
-      },
+  protected async deletePeriod(periodId: number): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Eliminar periodo',
+      text: 'El periodo se eliminara del anio escolar. Esta accion no se puede deshacer.',
+      confirmText: 'Si, eliminar',
+      tone: 'danger',
+      action: () => this.service.deletePeriod(periodId),
+      successTitle: 'Periodo eliminado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load();
+    }
   }
 
-  protected activate(year: AcademicYearResponse): void {
-    this.service.activateYear(year.id).subscribe({
-      next: () => {
-        this.toast.success('Anio activado', 'El anio anterior quedo cerrado');
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+  protected async activate(year: AcademicYearResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: `Activar ${year.name}`,
+      text: 'Pasara a ser el anio vigente y el anio activo anterior quedara cerrado.',
+      confirmText: 'Si, activar',
+      tone: 'warning',
+      action: () => this.service.activateYear(year.id),
+      successTitle: 'Anio activado',
+      successText: 'El anio anterior quedo cerrado.',
+      busy: this.acting,
     });
+    if (result) {
+      this.load();
+    }
   }
 
-  protected close(year: AcademicYearResponse): void {
-    this.service.closeYear(year.id).subscribe({
-      next: () => {
-        this.toast.success('Anio cerrado');
-        this.load();
-      },
+  protected async close(year: AcademicYearResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: `Cerrar ${year.name}`,
+      text: 'El anio dejara de estar vigente. Esta accion no se puede deshacer.',
+      confirmText: 'Si, cerrar',
+      tone: 'danger',
+      action: () => this.service.closeYear(year.id),
+      successTitle: 'Anio cerrado',
+      busy: this.acting,
     });
+    if (result) {
+      this.load();
+    }
   }
 
   protected statusOf(year: AcademicYearResponse) {

@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { AdminService } from '../../core/api/admin.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { ModulePermission, RoleAccessResponse, RoleCode } from '../../core/models/identity.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { Spinner } from '../../shared/ui/spinner';
@@ -66,15 +65,11 @@ interface CategoryGroup {
           </div>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
             [disabled]="saving()"
             (click)="save()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar cambios
           </button>
         </header>
@@ -135,7 +130,7 @@ interface CategoryGroup {
 export class AccessControlPage implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly authService = inject(AuthService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly actions = ['canView', 'canCreate', 'canUpdate', 'canDelete'] as const;
 
@@ -212,7 +207,7 @@ export class AccessControlPage implements OnInit {
     });
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (this.saving()) {
       return;
     }
@@ -226,20 +221,23 @@ export class AccessControlPage implements OnInit {
         canDelete: module.canDelete,
       }));
 
-    this.saving.set(true);
-    this.admin.updateRoleAccess(this.activeRole(), modules).subscribe({
-      next: (updated) => {
-        this.saving.set(false);
-        this.roles.update((items) =>
-          items.map((item) => (item.role.code === updated.role.code ? updated : item)),
-        );
-        this.toast.success('Accesos actualizados');
-        this.authService.me().subscribe({ error: () => undefined });
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    const role = this.activeRole();
+    const label = this.roles().find((item) => item.role.code === role)?.role.name ?? role;
+    const visible = modules.filter((module) => module.canView).length;
+    const updated = await this.alerts.run({
+      title: 'Guardar accesos',
+      text: `${label} tendra acceso a ${visible} de ${modules.length} modulos configurables. Los cambios aplican en su proximo ingreso.`,
+      confirmText: 'Si, guardar',
+      tone: 'warning',
+      action: () => this.admin.updateRoleAccess(role, modules),
+      successTitle: 'Accesos actualizados',
+      busy: this.saving,
     });
+    if (updated) {
+      this.roles.update((items) =>
+        items.map((item) => (item.role.code === updated.role.code ? updated : item)),
+      );
+      this.authService.me().subscribe({ error: () => undefined });
+    }
   }
 }

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { PeopleService } from '../../core/api/people.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import {
   CourseAssignmentRequest,
   CourseAssignmentResponse,
@@ -12,7 +11,7 @@ import {
 } from '../../core/models/academic.models';
 import { TeacherResponse } from '../../core/models/people.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
@@ -30,21 +29,19 @@ type Tab = 'catalog' | 'assignments';
   template: `
     <app-page-header title="Cursos" subtitle="Catalogo institucional y asignacion por salon" />
 
-    <div class="mb-5 inline-flex rounded-xl border border-navy-200 bg-surface p-1">
+    <div class="tab-group mb-5">
       <button
         type="button"
-        class="rounded-lg px-4 py-2 text-sm font-semibold transition"
-        [class]="tab() === 'catalog' ? 'bg-navy-800 text-white' : 'text-navy-500 hover:bg-navy-50'"
+        class="tab"
+        [class.tab-active]="tab() === 'catalog'"
         (click)="tab.set('catalog')"
       >
         Catalogo
       </button>
       <button
         type="button"
-        class="rounded-lg px-4 py-2 text-sm font-semibold transition"
-        [class]="
-          tab() === 'assignments' ? 'bg-navy-800 text-white' : 'text-navy-500 hover:bg-navy-50'
-        "
+        class="tab"
+        [class.tab-active]="tab() === 'assignments'"
         (click)="switchToAssignments()"
       >
         Asignacion por salon
@@ -63,8 +60,7 @@ type Tab = 'catalog' | 'assignments';
           />
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900"
+            class="btn btn-primary"
             (click)="openCourseForm()"
           >
             <app-icon name="plus" [size]="16" />
@@ -109,7 +105,7 @@ type Tab = 'catalog' | 'assignments';
                       <div class="flex justify-end gap-1">
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                          class="btn-icon"
                           (click)="openCourseForm(course)"
                           aria-label="Editar"
                         >
@@ -123,6 +119,7 @@ type Tab = 'catalog' | 'assignments';
                               ? 'text-blush-600 hover:bg-blush-100'
                               : 'text-mint-600 hover:bg-mint-100'
                           "
+                          [disabled]="acting()"
                           (click)="toggleCourse(course)"
                           [attr.aria-label]="course.active ? 'Desactivar' : 'Activar'"
                         >
@@ -162,9 +159,7 @@ type Tab = 'catalog' | 'assignments';
           </select>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-50"
+            class="btn btn-primary"
             [disabled]="!selectedSection"
             (click)="openAssignmentForm()"
           >
@@ -199,7 +194,7 @@ type Tab = 'catalog' | 'assignments';
                       <div class="flex justify-end gap-1">
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-navy-500 transition hover:bg-navy-50"
+                          class="btn-icon"
                           (click)="openAssignmentForm(item)"
                           aria-label="Editar"
                         >
@@ -207,7 +202,8 @@ type Tab = 'catalog' | 'assignments';
                         </button>
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 text-blush-600 transition hover:bg-blush-100"
+                          class="btn-icon btn-icon-danger"
+                          [disabled]="acting()"
                           (click)="removeAssignment(item)"
                           aria-label="Quitar"
                         >
@@ -269,16 +265,16 @@ type Tab = 'catalog' | 'assignments';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="courseFormOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="saveCourse()"
           >
             Guardar
@@ -324,16 +320,16 @@ type Tab = 'catalog' | 'assignments';
         <div modalFooter class="flex gap-2">
           <button
             type="button"
-            class="rounded-xl border border-navy-200 px-4 py-2 text-sm font-semibold text-navy-600
-              transition hover:bg-navy-50"
+            class="btn btn-secondary"
             (click)="assignmentFormOpen.set(false)"
           >
             Cancelar
           </button>
           <button
             type="button"
-            class="rounded-xl bg-navy-800 px-4 py-2 text-sm font-semibold text-white transition
-              hover:bg-navy-900"
+            class="btn btn-primary"
+            [class.is-busy]="saving()"
+            [disabled]="saving()"
             (click)="saveAssignment()"
           >
             Guardar
@@ -346,10 +342,12 @@ type Tab = 'catalog' | 'assignments';
 export class CoursesPage implements OnInit {
   private readonly academic = inject(AcademicService);
   private readonly people = inject(PeopleService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly tab = signal<Tab>('catalog');
   protected readonly loadingCourses = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly acting = signal(false);
   protected readonly loadingAssignments = signal(false);
   protected readonly courseFormOpen = signal(false);
   protected readonly assignmentFormOpen = signal(false);
@@ -422,31 +420,45 @@ export class CoursesPage implements OnInit {
     this.courseFormOpen.set(true);
   }
 
-  protected saveCourse(): void {
+  protected async saveCourse(): Promise<void> {
     const payload = { ...this.courseDraft, code: this.courseDraft.code.trim().toUpperCase() };
+    if (!payload.code || !payload.name.trim()) {
+      await this.alerts.warning('Faltan datos', 'Ingresa el codigo y el nombre del curso.');
+      return;
+    }
     const editing = this.editingCourse();
-    const request$ = editing
-      ? this.academic.updateCourse(editing.id, payload)
-      : this.academic.createCourse(payload);
-
-    request$.subscribe({
-      next: () => {
-        this.courseFormOpen.set(false);
-        this.toast.success(editing ? 'Curso actualizado' : 'Curso creado');
-        this.loadCourses(this.courses().page);
-        this.academic.activeCourses().subscribe({ next: (list) => this.activeCourses.set(list) });
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar cambios' : 'Registrar curso',
+      text: `${payload.code} · ${payload.name}`,
+      confirmText: editing ? 'Si, guardar' : 'Si, registrar',
+      action: () =>
+        editing ? this.academic.updateCourse(editing.id, payload) : this.academic.createCourse(payload),
+      successTitle: editing ? 'Curso actualizado' : 'Curso registrado',
+      busy: this.saving,
     });
+    if (result) {
+      this.courseFormOpen.set(false);
+      this.loadCourses(this.courses().page);
+      this.academic.activeCourses().subscribe({ next: (list) => this.activeCourses.set(list) });
+    }
   }
 
-  protected toggleCourse(course: CourseResponse): void {
-    this.academic.changeCourseStatus(course.id, !course.active).subscribe({
-      next: () => {
-        this.toast.success(course.active ? 'Curso desactivado' : 'Curso activado');
-        this.loadCourses(this.courses().page);
-      },
+  protected async toggleCourse(course: CourseResponse): Promise<void> {
+    const deactivate = course.active;
+    const result = await this.alerts.run({
+      title: deactivate ? 'Desactivar curso' : 'Activar curso',
+      text: deactivate
+        ? `${course.name} ya no podra asignarse a nuevos salones.`
+        : `${course.name} volvera a estar disponible para asignaciones.`,
+      confirmText: deactivate ? 'Si, desactivar' : 'Si, activar',
+      tone: deactivate ? 'danger' : 'success',
+      action: () => this.academic.changeCourseStatus(course.id, !course.active),
+      successTitle: deactivate ? 'Curso desactivado' : 'Curso activado',
+      busy: this.acting,
     });
+    if (result) {
+      this.loadCourses(this.courses().page);
+    }
   }
 
   protected openAssignmentForm(item?: CourseAssignmentResponse): void {
@@ -462,34 +474,48 @@ export class CoursesPage implements OnInit {
     this.assignmentFormOpen.set(true);
   }
 
-  protected saveAssignment(): void {
+  protected async saveAssignment(): Promise<void> {
     const payload: CourseAssignmentRequest = {
       ...this.assignmentDraft,
       sectionId: this.selectedSection ?? this.assignmentDraft.sectionId,
     };
+    if (!payload.sectionId || !payload.courseId || !payload.teacherId) {
+      await this.alerts.warning('Faltan datos', 'Selecciona el salon, el curso y el docente.');
+      return;
+    }
     const editing = this.editingAssignment();
-    const request$ = editing
-      ? this.academic.updateCourseAssignment(editing.id, payload)
-      : this.academic.createCourseAssignment(payload);
-
-    request$.subscribe({
-      next: () => {
-        this.assignmentFormOpen.set(false);
-        this.toast.success(editing ? 'Asignacion actualizada' : 'Curso asignado');
-        this.loadAssignments();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+    const result = await this.alerts.run({
+      title: editing ? 'Guardar asignacion' : 'Asignar curso',
+      text: editing
+        ? 'Se actualizara el docente y las horas semanales del curso.'
+        : 'El docente podra registrar notas, asistencia y trabajos en este salon.',
+      confirmText: editing ? 'Si, guardar' : 'Si, asignar',
+      action: () =>
+        editing
+          ? this.academic.updateCourseAssignment(editing.id, payload)
+          : this.academic.createCourseAssignment(payload),
+      successTitle: editing ? 'Asignacion actualizada' : 'Curso asignado',
+      busy: this.saving,
     });
+    if (result) {
+      this.assignmentFormOpen.set(false);
+      this.loadAssignments();
+    }
   }
 
-  protected removeAssignment(item: CourseAssignmentResponse): void {
-    this.academic.deleteCourseAssignment(item.id).subscribe({
-      next: () => {
-        this.toast.success('Asignacion eliminada');
-        this.loadAssignments();
-      },
-      error: (error: unknown) => this.toast.error(errorMessageOf(error)),
+  protected async removeAssignment(item: CourseAssignmentResponse): Promise<void> {
+    const result = await this.alerts.run({
+      title: 'Quitar asignacion',
+      text: `Se quitara ${item.courseName} (${item.teacherName}) de este salon.`,
+      confirmText: 'Si, quitar',
+      tone: 'danger',
+      action: () => this.academic.deleteCourseAssignment(item.id),
+      successTitle: 'Asignacion eliminada',
+      busy: this.acting,
     });
+    if (result) {
+      this.loadAssignments();
+    }
   }
 
   private emptyCourse(): CourseRequest {

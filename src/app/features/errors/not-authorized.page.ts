@@ -21,8 +21,7 @@ import { Icon } from '../../shared/ui/icon';
       </div>
       <button
         type="button"
-        class="rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white transition
-          hover:bg-navy-900"
+        class="btn btn-primary py-2.5"
         (click)="goHome()"
       >
         Volver al inicio

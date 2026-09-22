@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AssignmentsService } from '../../core/api/assignments.service';
-import { errorMessageOf } from '../../core/http/error.interceptor';
 import { QuestionType, QuizRequest } from '../../core/models/assignment.models';
-import { ToastService } from '../../core/ui/toast.service';
+import { AlertsService } from '../../core/ui/alerts.service';
 import { Icon } from '../../shared/ui/icon';
 import { Spinner } from '../../shared/ui/spinner';
 
@@ -45,8 +44,7 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
         <div class="flex gap-2">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-navy-200 px-3 py-2
-              text-sm font-semibold text-navy-600 transition hover:bg-navy-50"
+            class="btn btn-secondary px-3"
             (click)="addQuestion()"
           >
             <app-icon name="plus" [size]="16" />
@@ -54,15 +52,11 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-4 py-2 text-sm
-              font-semibold text-white transition hover:bg-navy-900
-              disabled:cursor-not-allowed disabled:opacity-60"
+            class="btn btn-primary"
             [disabled]="saving() || !questions().length"
             (click)="save()"
+            [class.is-busy]="saving()"
           >
-            @if (saving()) {
-              <app-spinner [size]="16" />
-            }
             Guardar cuestionario
           </button>
         </div>
@@ -117,12 +111,16 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
           </div>
 
           @for (question of questions(); track question.ordinal) {
-            <fieldset class="rounded-xl border border-navy-100 p-4">
+            <fieldset
+              class="rounded-xl border border-navy-100 p-4 transition duration-300 hover:border-navy-200 hover:shadow-[0_10px_24px_-20px_rgba(16,31,66,0.5)]"
+              animate.enter="enter-pop"
+              animate.leave="leave-collapse"
+            >
               <div class="flex items-start justify-between gap-3">
                 <span class="chip bg-navy-50 text-navy-500">Pregunta {{ question.ordinal }}</span>
                 <button
                   type="button"
-                  class="rounded-lg p-1.5 text-blush-600 transition hover:bg-blush-100"
+                  class="btn-icon btn-icon-danger"
                   (click)="removeQuestion(question.ordinal)"
                   aria-label="Eliminar pregunta"
                 >
@@ -194,8 +192,7 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
                       @if (question.type !== 'TRUE_FALSE') {
                         <button
                           type="button"
-                          class="shrink-0 rounded-lg p-1.5 text-navy-400 transition
-                            hover:bg-navy-50 hover:text-blush-600"
+                          class="btn-icon btn-icon-danger shrink-0"
                           (click)="removeOption(question.ordinal, option.ordinal)"
                           aria-label="Eliminar alternativa"
                         >
@@ -235,7 +232,7 @@ export class QuizBuilder implements OnInit {
   readonly assignmentId = input.required<number>();
 
   private readonly service = inject(AssignmentsService);
-  private readonly toast = inject(ToastService);
+  private readonly alerts = inject(AlertsService);
 
   protected readonly questionTypes = QUESTION_TYPES;
   protected readonly loading = signal(true);
@@ -295,7 +292,19 @@ export class QuizBuilder implements OnInit {
     ]);
   }
 
-  protected removeQuestion(ordinal: number): void {
+  protected async removeQuestion(ordinal: number): Promise<void> {
+    const question = this.questions().find((item) => item.ordinal === ordinal);
+    if (question?.statement.trim()) {
+      const confirmed = await this.alerts.confirm({
+        title: `Quitar pregunta ${ordinal}`,
+        text: 'La pregunta y sus opciones se eliminaran del cuestionario.',
+        confirmText: 'Si, quitar',
+        tone: 'danger',
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
     this.questions.update((items) =>
       items
         .filter((question) => question.ordinal !== ordinal)
@@ -405,8 +414,13 @@ export class QuizBuilder implements OnInit {
     );
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (this.saving()) {
+      return;
+    }
+    const problem = this.validate();
+    if (problem) {
+      await this.alerts.warning('Revisa el cuestionario', problem);
       return;
     }
 
@@ -433,16 +447,34 @@ export class QuizBuilder implements OnInit {
       })),
     };
 
-    this.saving.set(true);
-    this.service.saveQuiz(this.assignmentId(), payload).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.success('Cuestionario guardado');
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(errorMessageOf(error));
-      },
+    await this.alerts.run({
+      title: 'Guardar cuestionario',
+      text: `${payload.questions.length} pregunta(s) por un total de ${this.totalScore()} puntos.`,
+      confirmText: 'Si, guardar',
+      action: () => this.service.saveQuiz(this.assignmentId(), payload),
+      successTitle: 'Cuestionario guardado',
+      busy: this.saving,
     });
+  }
+
+  private validate(): string | null {
+    const questions = this.questions();
+    if (!questions.length) {
+      return 'Agrega al menos una pregunta.';
+    }
+    for (const question of questions) {
+      if (!question.statement.trim()) {
+        return `La pregunta ${question.ordinal} no tiene enunciado.`;
+      }
+      if (question.type !== 'OPEN_TEXT') {
+        if (question.options.some((option) => !option.text.trim())) {
+          return `La pregunta ${question.ordinal} tiene opciones vacias.`;
+        }
+        if (!question.options.some((option) => option.correct)) {
+          return `Marca la respuesta correcta de la pregunta ${question.ordinal}.`;
+        }
+      }
+    }
+    return null;
   }
 }
