@@ -36,14 +36,14 @@ const YEAR_STATUS: Record<string, string> = {
     } @else if (data(); as dashboard) {
       <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-navy-900">Dashboard</h1>
-          <p class="mt-1 text-sm text-navy-400">
+          <h1 class="text-2xl font-semibold tracking-tight text-pine-900">Dashboard</h1>
+          <p class="mt-1 text-sm text-pine-400">
             Anio academico {{ dashboard.academicYear }} ·
             <span class="font-medium">{{ yearStatus(dashboard.academicYearStatus) }}</span> ·
             {{ dashboard.enrollments }} matriculas en {{ dashboard.sections }} salones
           </p>
         </div>
-        <p class="text-sm font-medium text-navy-500">{{ today | date: 'EEEE, d MMM y' }}</p>
+        <p class="text-sm font-medium text-pine-500">{{ today | date: 'EEEE, d MMM y' }}</p>
       </header>
 
       <div class="stagger mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
@@ -56,7 +56,7 @@ const YEAR_STATUS: Record<string, string> = {
         />
         <app-stat-card
           label="Docentes"
-          toneName="lilac"
+          toneName="clay"
           icon="user"
           [value]="dashboard.activeTeachers"
           [hint]="dashboard.activeCourses + ' cursos activos'"
@@ -74,7 +74,7 @@ const YEAR_STATUS: Record<string, string> = {
         />
         <app-stat-card
           label="Entregas realizadas"
-          toneName="steel"
+          toneName="sage"
           icon="inbox"
           [value]="dashboard.submissionOverview.deliveryRate"
           [decimals]="1"
@@ -175,8 +175,8 @@ const YEAR_STATUS: Record<string, string> = {
 
           <section class="card card-interactive card-pad">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-navy-900">Ocupacion de salones</h2>
-              <a routerLink="/admin/salones" class="text-xs font-medium text-navy-500 hover:text-navy-800">
+              <h2 class="text-sm font-semibold text-pine-900">Ocupacion de salones</h2>
+              <a routerLink="/admin/salones" class="text-xs font-medium text-pine-500 hover:text-pine-800">
                 Gestionar
               </a>
             </div>
@@ -184,13 +184,13 @@ const YEAR_STATUS: Record<string, string> = {
               @for (section of dashboard.sectionOccupancy; track section.sectionId) {
                 <div>
                   <div class="mb-1.5 flex items-center justify-between text-xs">
-                    <span class="font-medium text-navy-700">{{ section.sectionName }}</span>
-                    <span class="text-navy-400">
+                    <span class="font-medium text-pine-700">{{ section.sectionName }}</span>
+                    <span class="text-pine-400">
                       {{ section.enrolled }}/{{ section.capacity }} · {{ fmt(section.occupancyRate) }}%
                     </span>
                   </div>
-                  <div class="meter bg-navy-50">
-                    <div class="meter-fill bg-navy-500" [style.width.%]="min(section.occupancyRate, 100)"></div>
+                  <div class="meter bg-pine-50">
+                    <div class="meter-fill bg-pine-500" [style.width.%]="min(section.occupancyRate, 100)"></div>
                   </div>
                 </div>
               }
@@ -203,18 +203,18 @@ const YEAR_STATUS: Record<string, string> = {
           @if (dashboard.recentActivity.length) {
             <section class="card card-interactive">
               <header class="flex items-center justify-between px-5 py-4">
-                <h2 class="text-sm font-semibold text-navy-900">Actividad reciente</h2>
-                <a routerLink="/direccion/auditoria" class="text-xs font-medium text-navy-500 hover:text-navy-800">
+                <h2 class="text-sm font-semibold text-pine-900">Actividad reciente</h2>
+                <a routerLink="/direccion/auditoria" class="text-xs font-medium text-pine-500 hover:text-pine-800">
                   Auditoria
                 </a>
               </header>
               <ol class="relative px-5 pb-5">
                 @for (log of dashboard.recentActivity; track log.id) {
-                  <li class="relative border-l border-navy-100 pb-4 pl-4 last:pb-0">
-                    <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-navy-500 ring-2 ring-white"></span>
-                    <p class="text-xs font-semibold text-navy-800">{{ log.username || 'Sistema' }}</p>
-                    <p class="text-xs text-navy-500">{{ log.detail || log.action }}</p>
-                    <p class="mt-0.5 text-[11px] text-navy-300">{{ log.createdAt | date: 'd MMM, h:mm a' }}</p>
+                  <li class="relative border-l border-pine-100 pb-4 pl-4 last:pb-0">
+                    <span class="absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full bg-pine-500 ring-2 ring-white"></span>
+                    <p class="text-xs font-semibold text-pine-800">{{ log.username || 'Sistema' }}</p>
+                    <p class="text-xs text-pine-500">{{ log.detail || log.action }}</p>
+                    <p class="mt-0.5 text-[11px] text-pine-300">{{ log.createdAt | date: 'd MMM, h:mm a' }}</p>
                   </li>
                 }
               </ol>
@@ -226,8 +226,8 @@ const YEAR_STATUS: Record<string, string> = {
       <section class="card overflow-hidden">
         <header class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
-            <h2 class="text-base font-semibold text-navy-900">Alumnos que requieren atencion</h2>
-            <p class="mt-0.5 text-xs text-navy-400">
+            <h2 class="text-base font-semibold text-pine-900">Alumnos que requieren atencion</h2>
+            <p class="mt-0.5 text-xs text-pine-400">
               Los casos mas criticos de la institucion segun asistencia, notas y entregas
             </p>
           </div>

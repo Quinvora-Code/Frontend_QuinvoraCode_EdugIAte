@@ -36,29 +36,29 @@ interface DetailItem {
           <div class="flex justify-center">
             <app-avatar [name]="user()?.fullName ?? ''" [photoUrl]="user()?.photoUrl" [size]="96" />
           </div>
-          <h2 class="mt-4 text-lg font-semibold text-navy-900">{{ user()?.fullName }}</h2>
-          <p class="mt-0.5 text-sm text-navy-400">{{ user()?.roleName }}</p>
-          <span class="chip mt-3 bg-navy-50 text-navy-600" title="Usuario de acceso">
+          <h2 class="mt-4 text-lg font-semibold text-pine-900">{{ user()?.fullName }}</h2>
+          <p class="mt-0.5 text-sm text-pine-400">{{ user()?.roleName }}</p>
+          <span class="chip mt-3 bg-pine-50 text-pine-600" title="Usuario de acceso">
             <app-icon name="user" [size]="14" />
             {{ user()?.username }}
           </span>
         </section>
 
         <section class="card">
-          <header class="border-b border-navy-100 px-5 py-4">
-            <h2 class="text-base font-semibold text-navy-900">Datos personales</h2>
+          <header class="border-b border-pine-100 px-5 py-4">
+            <h2 class="text-base font-semibold text-pine-900">Datos personales</h2>
           </header>
           <dl class="grid gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-2">
             @for (item of details(); track item.label) {
               <div>
-                <dt class="text-xs font-medium uppercase tracking-wide text-navy-400">
+                <dt class="text-xs font-medium uppercase tracking-wide text-pine-400">
                   {{ item.label }}
                 </dt>
-                <dd class="mt-1 text-sm font-medium text-navy-800">{{ item.value }}</dd>
+                <dd class="mt-1 text-sm font-medium text-pine-800">{{ item.value }}</dd>
               </div>
             }
           </dl>
-          <p class="border-t border-navy-50 px-5 py-3 text-xs text-navy-300">
+          <p class="border-t border-pine-50 px-5 py-3 text-xs text-pine-300">
             Si algun dato es incorrecto, solicita la correccion en secretaria.
           </p>
         </section>

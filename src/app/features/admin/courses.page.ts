@@ -50,7 +50,7 @@ type Tab = 'catalog' | 'assignments';
 
     @if (tab() === 'catalog') {
       <section class="card overflow-hidden">
-        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4">
           <input
             type="search"
             class="field-control max-w-xs"
@@ -85,11 +85,11 @@ type Tab = 'catalog' | 'assignments';
               <tbody>
                 @for (course of courses().content; track course.id) {
                   <tr>
-                    <td class="font-mono text-xs font-semibold text-navy-500">{{ course.code }}</td>
+                    <td class="font-mono text-xs font-semibold text-pine-500">{{ course.code }}</td>
                     <td>
-                      <p class="font-medium text-navy-800">{{ course.name }}</p>
+                      <p class="font-medium text-pine-800">{{ course.name }}</p>
                       @if (course.description) {
-                        <p class="line-clamp-1 max-w-md text-xs text-navy-400">
+                        <p class="line-clamp-1 max-w-md text-xs text-pine-400">
                           {{ course.description }}
                         </p>
                       }
@@ -113,11 +113,11 @@ type Tab = 'catalog' | 'assignments';
                         </button>
                         <button
                           type="button"
-                          class="rounded-lg p-1.5 transition"
+                          class="btn-icon"
                           [class]="
                             course.active
-                              ? 'text-blush-600 hover:bg-blush-100'
-                              : 'text-mint-600 hover:bg-mint-100'
+                              ? 'btn-icon-danger'
+                              : 'btn-icon-success'
                           "
                           [disabled]="acting()"
                           (click)="toggleCourse(course)"
@@ -147,7 +147,7 @@ type Tab = 'catalog' | 'assignments';
       </section>
     } @else {
       <section class="card overflow-hidden">
-        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4">
           <select
             class="field-control w-auto min-w-56"
             [(ngModel)]="selectedSection"
@@ -185,8 +185,8 @@ type Tab = 'catalog' | 'assignments';
                 @for (item of assignments(); track item.id) {
                   <tr>
                     <td>
-                      <p class="font-medium text-navy-800">{{ item.courseName }}</p>
-                      <p class="text-xs text-navy-400">{{ item.courseCode }}</p>
+                      <p class="font-medium text-pine-800">{{ item.courseName }}</p>
+                      <p class="text-xs text-pine-400">{{ item.courseCode }}</p>
                     </td>
                     <td class="text-sm">{{ item.teacherName }}</td>
                     <td class="text-sm">{{ item.weeklyHours }}</td>

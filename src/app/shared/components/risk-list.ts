@@ -34,8 +34,8 @@ const RISK: Record<RiskLevel, { label: string; chip: string; icon: string }> = {
             @for (student of students(); track student.studentId) {
               <tr>
                 <td class="min-w-56">
-                  <p class="whitespace-nowrap font-medium text-navy-800">{{ student.name }}</p>
-                  <p class="max-w-xs text-xs leading-snug text-navy-400">{{ student.reasons.join(' · ') }}</p>
+                  <p class="whitespace-nowrap font-medium text-pine-800">{{ student.name }}</p>
+                  <p class="max-w-xs text-xs leading-snug text-pine-400">{{ student.reasons.join(' · ') }}</p>
                 </td>
                 @if (showSection()) {
                   <td class="whitespace-nowrap text-sm">{{ student.section }}</td>
@@ -43,7 +43,7 @@ const RISK: Record<RiskLevel, { label: string; chip: string; icon: string }> = {
                 <td class="text-sm">
                   {{ student.attendanceRate !== undefined && student.attendanceRate !== null ? (student.attendanceRate | number: '1.0-1') + '%' : '-' }}
                 </td>
-                <td class="text-sm font-semibold text-navy-900">
+                <td class="text-sm font-semibold text-pine-900">
                   {{ student.averageScore !== undefined && student.averageScore !== null ? (student.averageScore | number: '1.1-1') : '-' }}
                 </td>
                 <td class="text-sm">

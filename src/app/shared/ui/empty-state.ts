@@ -7,13 +7,13 @@ import { Icon } from './icon';
   imports: [Icon],
   template: `
     <div class="enter-fade flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-      <span class="float-soft rounded-2xl bg-navy-50 p-3 text-navy-300">
+      <span class="float-soft rounded-2xl bg-pine-50 p-3 text-pine-300">
         <app-icon [name]="icon()" [size]="28" />
       </span>
       <div>
-        <p class="text-sm font-semibold text-navy-700">{{ title() }}</p>
+        <p class="text-sm font-semibold text-pine-700">{{ title() }}</p>
         @if (description()) {
-          <p class="mt-1 max-w-sm text-sm text-navy-400">{{ description() }}</p>
+          <p class="mt-1 max-w-sm text-sm text-pine-400">{{ description() }}</p>
         }
       </div>
       <ng-content />

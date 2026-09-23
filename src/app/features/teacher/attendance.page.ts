@@ -21,7 +21,7 @@ import { Spinner } from '../../shared/ui/spinner';
 const STATE_STYLE: Record<ClassState, string> = {
   REALIZADO: 'bg-lime-100 text-lime-700 border-lime-200',
   EN_CURSO: 'bg-sun-100 text-sun-900 border-sun-200',
-  POR_EMPEZAR: 'bg-lilac-100 text-lilac-700 border-lilac-200',
+  POR_EMPEZAR: 'bg-clay-100 text-clay-700 border-clay-200',
 };
 
 const STATE_LABEL: Record<ClassState, string> = {
@@ -35,19 +35,19 @@ const STATUSES: AttendanceStatus[] = ['PRESENT', 'LATE', 'ABSENT', 'JUSTIFIED'];
 const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> = {
   PRESENT: {
     active: 'bg-mint-600 text-white border-mint-600',
-    idle: 'border-navy-200 text-navy-500 hover:border-mint-600 hover:text-mint-600',
+    idle: 'border-pine-200 text-pine-500 hover:border-mint-600 hover:text-mint-600',
   },
   LATE: {
     active: 'bg-sun-400 text-sun-900 border-sun-400',
-    idle: 'border-navy-200 text-navy-500 hover:border-sun-400 hover:text-sun-700',
+    idle: 'border-pine-200 text-pine-500 hover:border-sun-400 hover:text-sun-700',
   },
   ABSENT: {
     active: 'bg-blush-600 text-white border-blush-600',
-    idle: 'border-navy-200 text-navy-500 hover:border-blush-600 hover:text-blush-600',
+    idle: 'border-pine-200 text-pine-500 hover:border-blush-600 hover:text-blush-600',
   },
   JUSTIFIED: {
-    active: 'bg-steel-700 text-white border-steel-700',
-    idle: 'border-navy-200 text-navy-500 hover:border-steel-700 hover:text-steel-700',
+    active: 'bg-sage-700 text-white border-sage-700',
+    idle: 'border-pine-200 text-pine-500 hover:border-sage-700 hover:text-sage-700',
   },
 };
 
@@ -62,8 +62,8 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
 
     <div class="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
       <section class="card">
-        <header class="border-b border-navy-50 px-5 py-3.5">
-          <h2 class="text-sm font-semibold text-navy-800">Clases del dia</h2>
+        <header class="border-b border-pine-50 px-5 py-3.5">
+          <h2 class="text-sm font-semibold text-pine-800">Clases del dia</h2>
         </header>
         @if (loadingClasses()) {
           <div class="flex justify-center py-12"><app-spinner /></div>
@@ -76,7 +76,7 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
                 [class]="stateStyle(item.state)"
                 [disabled]="loadingSession()"
                 [class.ring-2]="session()?.courseAssignmentId === item.courseAssignmentId"
-                [class.ring-navy-700]="session()?.courseAssignmentId === item.courseAssignmentId"
+                [class.ring-pine-700]="session()?.courseAssignmentId === item.courseAssignmentId"
                 (click)="openSession(item)"
               >
                 <div class="flex items-center justify-between gap-2">
@@ -107,17 +107,17 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
         @if (loadingSession()) {
           <div class="flex justify-center py-20"><app-spinner label="Cargando alumnos" /></div>
         } @else if (session(); as current) {
-          <header class="border-b border-navy-100 px-5 py-4">
+          <header class="border-b border-pine-100 px-5 py-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 class="text-base font-semibold text-navy-900">{{ current.courseName }}</h2>
-                <p class="mt-0.5 text-sm text-navy-400">
+                <h2 class="text-base font-semibold text-pine-900">{{ current.courseName }}</h2>
+                <p class="mt-0.5 text-sm text-pine-400">
                   {{ current.sectionName }} · {{ current.sessionDate | date: 'd MMM y' }} ·
                   {{ current.startTime }} - {{ current.endTime }}
                 </p>
               </div>
               <div class="text-right">
-                <p class="text-xs font-medium text-navy-500">
+                <p class="text-xs font-medium text-pine-500">
                   {{ summaryLabel(current) }}
                 </p>
                 @if (current.withinLiveWindow) {
@@ -148,10 +148,10 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
               <tbody>
                 @for (record of draft(); track record.studentId; let i = $index) {
                   <tr>
-                    <td class="text-navy-300">{{ i + 1 }}</td>
+                    <td class="text-pine-300">{{ i + 1 }}</td>
                     <td class="whitespace-nowrap">
-                      <p class="font-medium text-navy-800">{{ record.studentName }}</p>
-                      <p class="text-xs text-navy-400">{{ record.studentCode }}</p>
+                      <p class="font-medium text-pine-800">{{ record.studentName }}</p>
+                      <p class="text-xs text-pine-400">{{ record.studentCode }}</p>
                     </td>
                     <td>
                       <div class="flex flex-nowrap gap-1">
@@ -201,7 +201,7 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
 
           @if (current.editable) {
             <footer
-              class="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100
+              class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-100
                 px-5 py-4"
             >
               @if (!current.withinLiveWindow) {
@@ -212,7 +212,7 @@ const STATUS_BUTTON: Record<AttendanceStatus, { active: string; idle: string }> 
                   [(ngModel)]="reason"
                 />
               } @else {
-                <p class="text-xs text-navy-400">
+                <p class="text-xs text-pine-400">
                   Marca el estado de cada alumno y guarda el registro.
                 </p>
               }

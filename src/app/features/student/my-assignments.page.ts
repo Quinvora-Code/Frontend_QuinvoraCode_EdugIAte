@@ -54,21 +54,21 @@ const STATUS_OPTIONS: { value: SubmissionStatus | null; label: string }[] = [
         @for (item of page().content; track item.id) {
           <a
             [routerLink]="['/alumno/trabajos', item.assignmentId]"
-            class="card card-pad block transition hover:border-navy-300 hover:shadow-md"
+            class="card card-pad block transition hover:border-pine-300 hover:shadow-md"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-navy-300">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-pine-300">
                   {{ item.courseName }}
                 </p>
-                <h2 class="mt-1 truncate text-base font-semibold text-navy-900">
+                <h2 class="mt-1 truncate text-base font-semibold text-pine-900">
                   {{ item.assignmentTitle }}
                 </h2>
               </div>
               <app-status-badge [label]="statusOf(item).label" [tone]="statusOf(item).tone" />
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-navy-500">
+            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-pine-500">
               <span class="inline-flex items-center gap-1.5">
                 <app-icon name="clock" [size]="14" />
                 Vence {{ item.dueDate | date: 'd MMM, h:mm a' }}
@@ -85,15 +85,15 @@ const STATUS_OPTIONS: { value: SubmissionStatus | null; label: string }[] = [
               }
             </div>
 
-            <div class="mt-4 flex items-center justify-between border-t border-navy-50 pt-3">
-              <span class="text-xs text-navy-400">
+            <div class="mt-4 flex items-center justify-between border-t border-pine-50 pt-3">
+              <span class="text-xs text-pine-400">
                 @if (item.score !== undefined && item.score !== null) {
                   Nota obtenida
                 } @else {
                   Puntaje maximo
                 }
               </span>
-              <span class="text-sm font-semibold text-navy-900">
+              <span class="text-sm font-semibold text-pine-900">
                 @if (item.score !== undefined && item.score !== null) {
                   {{ item.score }} / {{ item.maxScore }}
                 } @else {

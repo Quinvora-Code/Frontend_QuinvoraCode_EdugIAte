@@ -23,7 +23,7 @@ import { StatCard } from './stat-card';
 const STATE_STYLES: Record<ClassState, { card: string; label: string }> = {
   REALIZADO: { card: 'bg-lime-200 text-lime-700', label: 'Realizado' },
   EN_CURSO: { card: 'bg-sun-200 text-sun-900', label: 'En curso' },
-  POR_EMPEZAR: { card: 'bg-lilac-200 text-lilac-700', label: 'Por empezar' },
+  POR_EMPEZAR: { card: 'bg-clay-200 text-clay-700', label: 'Por empezar' },
 };
 
 const truncate = (value: string, length = 24): string =>
@@ -50,13 +50,13 @@ const truncate = (value: string, length = 24): string =>
     } @else if (data(); as dashboard) {
       <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-navy-900">Dashboard</h1>
-          <p class="mt-1 text-sm text-navy-400">
+          <h1 class="text-2xl font-semibold tracking-tight text-pine-900">Dashboard</h1>
+          <p class="mt-1 text-sm text-pine-400">
             {{ dashboard.assignedCourses }} cursos · {{ dashboard.assignedSections }} salones ·
             {{ dashboard.totalStudents }} alumnos
           </p>
         </div>
-        <p class="text-sm font-medium text-navy-500">{{ today | date: 'EEEE, d MMM y' }}</p>
+        <p class="text-sm font-medium text-pine-500">{{ today | date: 'EEEE, d MMM y' }}</p>
       </header>
 
       <div class="stagger mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -78,7 +78,7 @@ const truncate = (value: string, length = 24): string =>
         />
         <app-stat-card
           label="Asistencia promedio"
-          toneName="steel"
+          toneName="sage"
           icon="user-check"
           [value]="dashboard.attendanceRate"
           [decimals]="1"
@@ -87,7 +87,7 @@ const truncate = (value: string, length = 24): string =>
         />
         <app-stat-card
           label="Promedio de notas"
-          toneName="lilac"
+          toneName="clay"
           icon="star"
           [value]="dashboard.averageScore"
           [decimals]="1"
@@ -149,8 +149,8 @@ const truncate = (value: string, length = 24): string =>
           <section class="card overflow-hidden">
             <header class="flex items-center justify-between px-5 py-4">
               <div>
-                <h2 class="text-base font-semibold text-navy-900">Alumnos que requieren atencion</h2>
-                <p class="mt-0.5 text-xs text-navy-400">
+                <h2 class="text-base font-semibold text-pine-900">Alumnos que requieren atencion</h2>
+                <p class="mt-0.5 text-xs text-pine-400">
                   Baja asistencia, promedio desaprobatorio o trabajos sin entregar
                 </p>
               </div>
@@ -164,8 +164,8 @@ const truncate = (value: string, length = 24): string =>
 
           <section class="card card-pad">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-base font-semibold text-navy-900">Clases de hoy</h2>
-              <a routerLink="/docente/asistencia" class="text-xs font-medium text-navy-500 hover:text-navy-800">
+              <h2 class="text-base font-semibold text-pine-900">Clases de hoy</h2>
+              <a routerLink="/docente/asistencia" class="text-xs font-medium text-pine-500 hover:text-pine-800">
                 Ir a asistencia
               </a>
             </div>
@@ -206,21 +206,21 @@ const truncate = (value: string, length = 24): string =>
           <app-announcements-panel [announcements]="dashboard.announcements" link="/docente/anuncios" />
           <section class="card">
             <header class="px-5 py-4">
-              <h2 class="text-base font-semibold text-navy-900">Accesos rapidos</h2>
+              <h2 class="text-base font-semibold text-pine-900">Accesos rapidos</h2>
             </header>
             <div class="px-5 pb-5">
               @for (shortcut of shortcuts; track shortcut.path) {
                 <a
                   [routerLink]="shortcut.path"
-                  class="group flex items-center gap-3 border-t border-navy-50 py-3 first:border-t-0"
+                  class="group flex items-center gap-3 border-t border-pine-50 py-3 first:border-t-0"
                 >
                   <span
-                    class="rounded-lg bg-navy-50 p-1.5 text-navy-600 transition-transform duration-300
-                      group-hover:scale-110 group-hover:bg-navy-100"
+                    class="rounded-lg bg-pine-50 p-1.5 text-pine-600 transition-transform duration-300
+                      group-hover:scale-110 group-hover:bg-pine-100"
                   >
                     <app-icon [name]="shortcut.icon" [size]="16" />
                   </span>
-                  <span class="flex-1 text-sm font-medium text-navy-700 group-hover:text-navy-950">
+                  <span class="flex-1 text-sm font-medium text-pine-700 group-hover:text-pine-950">
                     {{ shortcut.label }}
                   </span>
                   <span class="transition-transform duration-300 group-hover:translate-x-1">

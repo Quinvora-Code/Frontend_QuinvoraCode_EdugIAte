@@ -16,7 +16,7 @@ import { AuthSrc } from '../directives/auth-src';
       />
     } @else {
       <span
-        class="inline-flex items-center justify-center rounded-full bg-navy-600 font-semibold
+        class="inline-flex items-center justify-center rounded-full bg-pine-600 font-semibold
           uppercase text-white ring-2 ring-white"
         [style.width.px]="size()"
         [style.height.px]="size()"

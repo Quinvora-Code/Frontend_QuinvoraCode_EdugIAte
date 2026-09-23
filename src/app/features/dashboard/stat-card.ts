@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { CountUp } from '../../shared/directives/count-up';
 import { Icon } from '../../shared/ui/icon';
 
-export type StatTone = 'sun' | 'blush' | 'steel' | 'lime' | 'lilac' | 'plain';
+export type StatTone = 'sun' | 'blush' | 'sage' | 'lime' | 'clay' | 'plain';
 
 const TONES: Record<StatTone, { card: string; label: string; value: string; hint: string; icon: string }> = {
   sun: {
@@ -19,12 +19,12 @@ const TONES: Record<StatTone, { card: string; label: string; value: string; hint
     hint: 'text-blush-600',
     icon: 'bg-white/50 text-blush-700',
   },
-  steel: {
-    card: 'bg-steel-200',
-    label: 'text-navy-800',
-    value: 'text-navy-900',
-    hint: 'text-steel-700',
-    icon: 'bg-white/50 text-navy-700',
+  sage: {
+    card: 'bg-sage-200',
+    label: 'text-pine-800',
+    value: 'text-pine-900',
+    hint: 'text-sage-700',
+    icon: 'bg-white/50 text-pine-700',
   },
   lime: {
     card: 'bg-lime-200',
@@ -33,19 +33,19 @@ const TONES: Record<StatTone, { card: string; label: string; value: string; hint
     hint: 'text-lime-700',
     icon: 'bg-white/50 text-lime-700',
   },
-  lilac: {
-    card: 'bg-lilac-200',
-    label: 'text-lilac-700',
-    value: 'text-lilac-700',
-    hint: 'text-lilac-700',
-    icon: 'bg-white/50 text-lilac-700',
+  clay: {
+    card: 'bg-clay-200',
+    label: 'text-clay-700',
+    value: 'text-clay-700',
+    hint: 'text-clay-700',
+    icon: 'bg-white/50 text-clay-700',
   },
   plain: {
-    card: 'bg-surface border border-navy-100',
-    label: 'text-navy-500',
-    value: 'text-navy-900',
-    hint: 'text-navy-400',
-    icon: 'bg-navy-50 text-navy-600',
+    card: 'bg-surface border border-pine-100',
+    label: 'text-pine-500',
+    value: 'text-pine-900',
+    hint: 'text-pine-400',
+    icon: 'bg-pine-50 text-pine-600',
   },
 };
 
@@ -98,7 +98,7 @@ export class StatCard {
   readonly pad = input(0);
   readonly hint = input('');
   readonly icon = input('');
-  readonly toneName = input<StatTone>('steel');
+  readonly toneName = input<StatTone>('sage');
   readonly delta = input<number | null | undefined>(null);
   readonly deltaSuffix = input(' pts');
   readonly higherIsBetter = input(true);
@@ -119,7 +119,7 @@ export class StatCard {
   protected readonly deltaClass = computed(() => {
     const delta = this.delta() ?? 0;
     if (delta === 0) {
-      return 'text-navy-500';
+      return 'text-pine-500';
     }
     const good = this.higherIsBetter() ? delta > 0 : delta < 0;
     return good ? 'text-mint-600' : 'text-blush-700';

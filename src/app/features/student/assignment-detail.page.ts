@@ -36,8 +36,8 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
   template: `
     <a
       routerLink="/alumno/trabajos"
-      class="group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-navy-500
-        transition hover:text-navy-800"
+      class="group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-pine-500
+        transition hover:text-pine-800"
     >
       <span class="transition-transform duration-300 group-hover:-translate-x-1"><app-icon name="arrow-left" [size]="16" /></span>
       Volver a mis trabajos
@@ -49,13 +49,13 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div class="space-y-5">
           <section class="card card-pad">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-navy-300">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-pine-300">
               {{ work.courseName }} · {{ work.sectionName }}
             </p>
-            <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-navy-900">
+            <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-pine-900">
               {{ work.title }}
             </h1>
-            <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-navy-500">
+            <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-pine-500">
               <span class="inline-flex items-center gap-1.5">
                 <app-icon name="user" [size]="15" />
                 {{ work.teacherName }}
@@ -70,13 +70,13 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
               </span>
             </div>
             @if (work.description) {
-              <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-navy-600">
+              <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-pine-600">
                 {{ work.description }}
               </p>
             }
             @if (work.attachments.length) {
-              <div class="mt-5 border-t border-navy-50 pt-4">
-                <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-navy-300">
+              <div class="mt-5 border-t border-pine-50 pt-4">
+                <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-pine-300">
                   Material del docente
                 </p>
                 <app-attachment-list [attachments]="work.attachments" />
@@ -88,8 +88,8 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
             <app-quiz-runner [assignmentId]="work.id" [open]="work.openForSubmission" />
           } @else {
             <section class="card">
-              <header class="border-b border-navy-100 px-5 py-4">
-                <h2 class="text-base font-semibold text-navy-900">Mi entrega</h2>
+              <header class="border-b border-pine-100 px-5 py-4">
+                <h2 class="text-base font-semibold text-pine-900">Mi entrega</h2>
               </header>
               <div class="card-pad space-y-4">
                 @if (submission(); as mine) {
@@ -103,8 +103,8 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
                     <div class="grid gap-3 sm:grid-cols-2">
                       <label
                         class="group flex cursor-pointer items-center justify-center gap-2 rounded-xl
-                          border-2 border-dashed border-navy-200 px-4 py-4 text-sm font-medium
-                          text-navy-500 transition hover:border-navy-400 hover:bg-navy-50"
+                          border-2 border-dashed border-pine-200 px-4 py-4 text-sm font-medium
+                          text-pine-500 transition hover:border-pine-400 hover:bg-pine-50"
                         [class.pointer-events-none]="busy()"
                         [class.opacity-60]="busy()"
                         data-ripple
@@ -146,7 +146,7 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
                       ></textarea>
                     </div>
 
-                    <p class="text-xs text-navy-400">
+                    <p class="text-xs text-pine-400">
                       Formatos permitidos: pdf, word, excel, powerpoint, zip, rar. Maximo 50 MB por
                       archivo.
                     </p>
@@ -163,8 +163,8 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
                     </button>
                   } @else {
                     <p
-                      class="rounded-xl border border-navy-100 bg-navy-50 px-4 py-3 text-sm
-                        text-navy-500"
+                      class="rounded-xl border border-pine-100 bg-pine-50 px-4 py-3 text-sm
+                        text-pine-500"
                     >
                       @if (mine.status === 'GRADED' || mine.status === 'RETURNED') {
                         Tu entrega ya fue calificada, no admite cambios.
@@ -182,7 +182,7 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
         <aside class="space-y-5">
           @if (submission(); as mine) {
             <section class="card card-pad">
-              <p class="text-xs font-semibold uppercase tracking-wide text-navy-300">Estado</p>
+              <p class="text-xs font-semibold uppercase tracking-wide text-pine-300">Estado</p>
               <div class="mt-2">
                 <app-status-badge
                   [label]="statusOf(mine).label"
@@ -190,33 +190,33 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
                 />
               </div>
 
-              <dl class="mt-4 space-y-3 border-t border-navy-50 pt-4 text-sm">
+              <dl class="mt-4 space-y-3 border-t border-pine-50 pt-4 text-sm">
                 <div class="flex justify-between gap-3">
-                  <dt class="text-navy-400">Enviado</dt>
-                  <dd class="font-medium text-navy-800">
+                  <dt class="text-pine-400">Enviado</dt>
+                  <dd class="font-medium text-pine-800">
                     {{ mine.submittedAt ? (mine.submittedAt | date: 'd MMM, h:mm a') : 'Sin enviar' }}
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
-                  <dt class="text-navy-400">Nota</dt>
-                  <dd class="font-semibold text-navy-900">
+                  <dt class="text-pine-400">Nota</dt>
+                  <dd class="font-semibold text-pine-900">
                     {{ mine.score !== undefined && mine.score !== null ? mine.score + ' / ' + mine.maxScore : 'Pendiente' }}
                   </dd>
                 </div>
                 @if (mine.late) {
                   <div class="flex justify-between gap-3">
-                    <dt class="text-navy-400">Entrega</dt>
+                    <dt class="text-pine-400">Entrega</dt>
                     <dd class="font-medium text-blush-700">Fuera de plazo</dd>
                   </div>
                 }
               </dl>
 
               @if (mine.feedback) {
-                <div class="mt-4 rounded-xl bg-navy-50 px-4 py-3">
-                  <p class="text-xs font-semibold uppercase tracking-wide text-navy-400">
+                <div class="mt-4 rounded-xl bg-pine-50 px-4 py-3">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-pine-400">
                     Retroalimentacion
                   </p>
-                  <p class="mt-1.5 text-sm text-navy-700">{{ mine.feedback }}</p>
+                  <p class="mt-1.5 text-sm text-pine-700">{{ mine.feedback }}</p>
                 </div>
               }
             </section>

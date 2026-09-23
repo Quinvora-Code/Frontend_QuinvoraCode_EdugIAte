@@ -8,27 +8,27 @@ import { Icon } from './icon';
   template: `
     @if (totalElements() > 0) {
       <div
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-navy-50 px-4 py-3"
+        class="flex flex-wrap items-center justify-between gap-3 border-t border-pine-50 px-4 py-3"
       >
-        <p class="text-xs text-navy-400">
+        <p class="text-xs text-pine-400">
           Mostrando {{ from() }}-{{ to() }} de {{ totalElements() }} registros
         </p>
         <div class="flex items-center gap-1">
           <button
             type="button"
-class="btn-icon border border-navy-200"
+class="btn-icon border border-pine-200"
             [disabled]="first()"
             (click)="pageChange.emit(page() - 1)"
             aria-label="Pagina anterior"
           >
             <app-icon name="chevron-left" [size]="16" />
           </button>
-          <span class="px-2 text-xs font-medium text-navy-600">
+          <span class="px-2 text-xs font-medium text-pine-600">
             {{ page() + 1 }} / {{ totalPages() || 1 }}
           </span>
           <button
             type="button"
-class="btn-icon border border-navy-200"
+class="btn-icon border border-pine-200"
             [disabled]="last()"
             (click)="pageChange.emit(page() + 1)"
             aria-label="Pagina siguiente"

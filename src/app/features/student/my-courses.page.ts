@@ -19,18 +19,18 @@ import { Spinner } from '../../shared/ui/spinner';
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @for (course of courses(); track course.id) {
           <article class="card card-pad flex gap-4">
-            <span class="h-fit rounded-xl bg-navy-50 p-2.5 text-navy-600">
+            <span class="h-fit rounded-xl bg-pine-50 p-2.5 text-pine-600">
               <app-icon name="book-open" [size]="22" />
             </span>
             <div class="min-w-0">
-              <p class="text-[11px] font-semibold uppercase tracking-wide text-navy-300">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-pine-300">
                 {{ course.courseCode }}
               </p>
-              <h2 class="mt-0.5 text-base font-semibold leading-snug text-navy-900">
+              <h2 class="mt-0.5 text-base font-semibold leading-snug text-pine-900">
                 {{ course.courseName }}
               </h2>
-              <p class="mt-1.5 text-sm text-navy-500">{{ course.teacherName }}</p>
-              <p class="mt-1 text-xs text-navy-400">
+              <p class="mt-1.5 text-sm text-pine-500">{{ course.teacherName }}</p>
+              <p class="mt-1 text-xs text-pine-400">
                 {{ course.weeklyHours }} horas semanales
                 @if (course.courseArea) {
                   · {{ course.courseArea }}

@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-spinner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="inline-flex items-center gap-2 text-sm text-navy-400">
+    <span class="inline-flex items-center gap-2 text-sm text-pine-400">
       <svg
         class="animate-spin"
         [attr.width]="size()"

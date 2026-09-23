@@ -17,11 +17,11 @@ import { Spinner } from '../../shared/ui/spinner';
   imports: [FormsModule, Icon, Spinner],
   template: `
     <section class="card">
-      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4">
         <div>
-          <h2 class="text-base font-semibold text-navy-900">Cuestionario</h2>
+          <h2 class="text-base font-semibold text-pine-900">Cuestionario</h2>
           @if (quiz(); as data) {
-            <p class="mt-0.5 text-xs text-navy-400">
+            <p class="mt-0.5 text-xs text-pine-400">
               {{ data.questions.length }} preguntas · {{ data.totalScore }} puntos
               @if (data.timeLimitMinutes) {
                 · {{ data.timeLimitMinutes }} minutos
@@ -45,10 +45,10 @@ import { Spinner } from '../../shared/ui/spinner';
         } @else if (!attempt() || attempt()!.status !== 'IN_PROGRESS') {
           @if (lastResult(); as result) {
             <div class="rounded-xl border border-mint-600/20 bg-mint-100 px-4 py-4">
-              <p class="text-sm font-semibold text-navy-900">
+              <p class="text-sm font-semibold text-pine-900">
                 Intento {{ result.attemptNumber }} enviado
               </p>
-              <p class="mt-1 text-sm text-navy-600">
+              <p class="mt-1 text-sm text-pine-600">
                 Puntaje obtenido: <strong>{{ result.score }} / {{ result.totalScore }}</strong>
                 @if (result.requiresManualReview) {
                   · incluye preguntas abiertas pendientes de revision
@@ -57,7 +57,7 @@ import { Spinner } from '../../shared/ui/spinner';
             </div>
           }
           <div class="mt-4 flex flex-wrap items-center gap-3">
-            <p class="text-sm text-navy-500">
+            <p class="text-sm text-pine-500">
               Intentos usados: {{ usedAttempts() }} de {{ quiz()?.attemptsAllowed ?? 1 }}
             </p>
             @if (canStart()) {
@@ -77,13 +77,13 @@ import { Spinner } from '../../shared/ui/spinner';
           <form class="space-y-5" (ngSubmit)="submit()">
             @for (question of questions(); track question.id) {
               <fieldset
-                class="rounded-xl border border-navy-100 px-4 py-4 transition-colors duration-300"
+                class="rounded-xl border border-pine-100 px-4 py-4 transition-colors duration-300"
                 [class.border-mint-600/40]="isAnswered(question)"
               >
-                <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-navy-300">
+                <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-pine-300">
                   Pregunta {{ question.ordinal }} · {{ question.score }} pts
                 </legend>
-                <p class="text-sm font-medium text-navy-800">{{ question.statement }}</p>
+                <p class="text-sm font-medium text-pine-800">{{ question.statement }}</p>
 
                 @switch (question.type) {
                   @case ('OPEN_TEXT') {
@@ -101,14 +101,14 @@ import { Spinner } from '../../shared/ui/spinner';
                       @for (option of question.options; track option.id) {
                         <label
                           class="flex cursor-pointer items-center gap-3 rounded-lg border
-                            border-navy-100 px-3 py-2.5 text-sm text-navy-700 transition
-                            hover:translate-x-0.5 hover:bg-navy-50"
-                          [class.border-navy-400]="isSelected(question.id, option.id)"
-                          [class.bg-navy-50]="isSelected(question.id, option.id)"
+                            border-pine-100 px-3 py-2.5 text-sm text-pine-700 transition
+                            hover:translate-x-0.5 hover:bg-pine-50"
+                          [class.border-pine-400]="isSelected(question.id, option.id)"
+                          [class.bg-pine-50]="isSelected(question.id, option.id)"
                         >
                           <input
                             type="checkbox"
-                            class="h-4 w-4 accent-navy-700"
+                            class="h-4 w-4 accent-pine-700"
                             [checked]="isSelected(question.id, option.id)"
                             (change)="toggleOption(question.id, option.id, true)"
                           />
@@ -122,14 +122,14 @@ import { Spinner } from '../../shared/ui/spinner';
                       @for (option of question.options; track option.id) {
                         <label
                           class="flex cursor-pointer items-center gap-3 rounded-lg border
-                            border-navy-100 px-3 py-2.5 text-sm text-navy-700 transition
-                            hover:translate-x-0.5 hover:bg-navy-50"
-                          [class.border-navy-400]="isSelected(question.id, option.id)"
-                          [class.bg-navy-50]="isSelected(question.id, option.id)"
+                            border-pine-100 px-3 py-2.5 text-sm text-pine-700 transition
+                            hover:translate-x-0.5 hover:bg-pine-50"
+                          [class.border-pine-400]="isSelected(question.id, option.id)"
+                          [class.bg-pine-50]="isSelected(question.id, option.id)"
                         >
                           <input
                             type="radio"
-                            class="h-4 w-4 accent-navy-700"
+                            class="h-4 w-4 accent-pine-700"
                             [name]="'question-' + question.id"
                             [checked]="isSelected(question.id, option.id)"
                             (change)="toggleOption(question.id, option.id, false)"

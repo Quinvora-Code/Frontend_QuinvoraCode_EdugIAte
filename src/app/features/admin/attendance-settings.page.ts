@@ -42,7 +42,7 @@ import { Spinner } from '../../shared/ui/spinner';
               class="field-control"
               [(ngModel)]="draft.lateToleranceMinutes"
             />
-            <p class="mt-1.5 text-xs text-navy-400">
+            <p class="mt-1.5 text-xs text-pine-400">
               Minutos despues del inicio de clase en que un alumno se considera tardanza.
             </p>
           </div>
@@ -59,7 +59,7 @@ import { Spinner } from '../../shared/ui/spinner';
               class="field-control"
               [(ngModel)]="draft.editWindowMinutes"
             />
-            <p class="mt-1.5 text-xs text-navy-400">
+            <p class="mt-1.5 text-xs text-pine-400">
               Durante la clase y hasta estos minutos despues de terminada, el docente puede
               modificar la asistencia sin limite.
             </p>
@@ -77,16 +77,16 @@ import { Spinner } from '../../shared/ui/spinner';
               class="field-control"
               [(ngModel)]="draft.postWindowEditLimit"
             />
-            <p class="mt-1.5 text-xs text-navy-400">
+            <p class="mt-1.5 text-xs text-pine-400">
               Cuantas veces mas puede corregir el docente una vez cerrada la ventana. Por defecto 1.
             </p>
           </div>
 
-          <div class="rounded-xl border border-navy-100 px-4 py-3.5">
-            <label class="flex items-center gap-3 text-sm font-medium text-navy-700">
+          <div class="rounded-xl border border-pine-100 px-4 py-3.5">
+            <label class="flex items-center gap-3 text-sm font-medium text-pine-700">
               <input
                 type="checkbox"
-                class="h-4 w-4 accent-navy-700"
+                class="h-4 w-4 accent-pine-700"
                 [(ngModel)]="draft.allowBackdatedSessions"
               />
               Permitir registrar asistencias de dias anteriores
@@ -118,21 +118,21 @@ import { Spinner } from '../../shared/ui/spinner';
         </section>
 
         <aside class="card card-pad h-fit">
-          <span class="inline-flex rounded-xl bg-navy-50 p-2.5 text-navy-600">
+          <span class="inline-flex rounded-xl bg-pine-50 p-2.5 text-pine-600">
             <app-icon name="info" [size]="20" />
           </span>
-          <h2 class="mt-3 text-sm font-semibold text-navy-900">Como funciona</h2>
-          <ul class="mt-3 space-y-3 text-xs leading-relaxed text-navy-500">
+          <h2 class="mt-3 text-sm font-semibold text-pine-900">Como funciona</h2>
+          <ul class="mt-3 space-y-3 text-xs leading-relaxed text-pine-500">
             <li>
-              <strong class="text-navy-700">Durante la clase:</strong> el docente marca y corrige
+              <strong class="text-pine-700">Durante la clase:</strong> el docente marca y corrige
               las veces que necesite.
             </li>
             <li>
-              <strong class="text-navy-700">Ventana de gracia:</strong> se mantiene la edicion libre
+              <strong class="text-pine-700">Ventana de gracia:</strong> se mantiene la edicion libre
               por los minutos configurados despues de la hora de fin.
             </li>
             <li>
-              <strong class="text-navy-700">Despues:</strong> solo dispone del numero de
+              <strong class="text-pine-700">Despues:</strong> solo dispone del numero de
               modificaciones configurado, y cada una queda registrada con su motivo.
             </li>
           </ul>

@@ -83,8 +83,8 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
               @for (item of page().content; track item.id) {
                 <tr>
                   <td>
-                    <p class="font-semibold text-navy-900">{{ item.title }}</p>
-                    <p class="line-clamp-1 max-w-md text-xs text-navy-400">{{ item.content }}</p>
+                    <p class="font-semibold text-pine-900">{{ item.title }}</p>
+                    <p class="line-clamp-1 max-w-md text-xs text-pine-400">{{ item.content }}</p>
                   </td>
                   <td class="text-sm">{{ audienceLabel(item.audience) }}</td>
                   <td>
@@ -213,33 +213,33 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
           @if (showTargets()) {
             <div>
               <label class="field-label">Salones destinatarios</label>
-              <div class="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-navy-100 p-3">
+              <div class="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-pine-100 p-3">
                 @for (section of targetSections(); track section.id) {
-                  <label class="flex items-center gap-2.5 text-sm text-navy-700">
+                  <label class="flex items-center gap-2.5 text-sm text-pine-700">
                     <input
                       type="checkbox"
-                      class="h-4 w-4 accent-navy-700"
+                      class="h-4 w-4 accent-pine-700"
                       [checked]="selectedSections().includes(section.id)"
                       (change)="toggleSection(section.id)"
                     />
                     {{ section.displayName }}
                   </label>
                 } @empty {
-                  <p class="py-2 text-center text-xs text-navy-300">
+                  <p class="py-2 text-center text-xs text-pine-300">
                     No hay salones disponibles
                   </p>
                 }
               </div>
               @if (isTeacher()) {
-                <p class="mt-1.5 text-xs text-navy-400">
+                <p class="mt-1.5 text-xs text-pine-400">
                   Si no seleccionas ninguno, el anuncio llega a todos tus salones.
                 </p>
               }
             </div>
           }
 
-          <label class="flex items-center gap-3 text-sm font-medium text-navy-700">
-            <input type="checkbox" class="h-4 w-4 accent-navy-700" [(ngModel)]="draft.pinned" />
+          <label class="flex items-center gap-3 text-sm font-medium text-pine-700">
+            <input type="checkbox" class="h-4 w-4 accent-pine-700" [(ngModel)]="draft.pinned" />
             Destacar en el panel principal
           </label>
 
@@ -247,14 +247,14 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
             <label class="field-label">Imagen (opcional)</label>
             <label
               class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2
-                border-dashed border-navy-200 px-4 py-4 text-sm font-medium text-navy-500
-                transition hover:border-navy-400 hover:bg-navy-50"
+                border-dashed border-pine-200 px-4 py-4 text-sm font-medium text-pine-500
+                transition hover:border-pine-400 hover:bg-pine-50"
             >
               <app-icon name="upload" [size]="18" />
               {{ imageName() || 'Seleccionar imagen' }}
               <input type="file" accept="image/*" class="hidden" (change)="pickImage($event)" />
             </label>
-            <p class="mt-1.5 text-xs text-navy-400">jpg, png, webp o gif. Maximo 5 MB.</p>
+            <p class="mt-1.5 text-xs text-pine-400">jpg, png, webp o gif. Maximo 5 MB.</p>
           </div>
         </div>
 

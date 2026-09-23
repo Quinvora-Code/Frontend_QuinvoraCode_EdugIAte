@@ -6,9 +6,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-navy-900">{{ title() }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-pine-900">{{ title() }}</h1>
         @if (subtitle()) {
-          <p class="mt-1 text-sm text-navy-400">{{ subtitle() }}</p>
+          <p class="mt-1 text-sm text-pine-400">{{ subtitle() }}</p>
         }
       </div>
       <div class="flex flex-wrap items-center gap-2">

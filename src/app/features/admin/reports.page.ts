@@ -96,7 +96,7 @@ const PASSING_SCORE = 11;
       <div class="stagger mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <app-stat-card
           label="Alumnos"
-          toneName="steel"
+          toneName="sage"
           icon="users"
           [value]="data.studentCount"
           [hint]="data.tutorName ? 'Tutor: ' + data.tutorName : 'Sin tutor asignado'"
@@ -112,7 +112,7 @@ const PASSING_SCORE = 11;
         />
         <app-stat-card
           label="Promedio general"
-          toneName="lilac"
+          toneName="clay"
           icon="star"
           [value]="data.averageScore"
           [decimals]="1"
@@ -192,16 +192,16 @@ const PASSING_SCORE = 11;
       </div>
 
       <section class="card overflow-hidden">
-        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4">
           <div>
-            <h2 class="text-sm font-semibold text-navy-900">Detalle por alumno</h2>
-            <p class="mt-0.5 text-xs text-navy-400">
+            <h2 class="text-sm font-semibold text-pine-900">Detalle por alumno</h2>
+            <p class="mt-0.5 text-xs text-pine-400">
               {{ filteredStudents().length }} de {{ data.students.length }} alumnos
             </p>
           </div>
           <div class="no-print flex flex-wrap items-center gap-2">
             <div class="relative">
-              <span class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-navy-300">
+              <span class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-pine-300">
                 <app-icon name="search" [size]="15" />
               </span>
               <input

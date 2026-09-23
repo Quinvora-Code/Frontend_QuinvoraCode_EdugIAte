@@ -49,23 +49,23 @@ import { Spinner } from '../../shared/ui/spinner';
                       />
                     }
                     @if (!item.read) {
-                      <span class="chip bg-navy-800 text-white">Nuevo</span>
+                      <span class="chip bg-pine-800 text-white">Nuevo</span>
                     }
                   </div>
-                  <h2 class="mt-2 text-lg font-semibold text-navy-900">{{ item.title }}</h2>
-                  <p class="mt-1 text-xs text-navy-400">
+                  <h2 class="mt-2 text-lg font-semibold text-pine-900">{{ item.title }}</h2>
+                  <p class="mt-1 text-xs text-pine-400">
                     {{ item.authorName }} · {{ item.publishedAt | date: 'd MMM y, h:mm a' }}
                   </p>
                 </div>
               </div>
-              <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-navy-600">
+              <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-pine-600">
                 {{ item.content }}
               </p>
               @if (!item.read) {
                 <button
                   type="button"
-                  class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-navy-500
-                    transition hover:text-navy-800"
+                  class="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-pine-500
+                    transition hover:text-pine-800"
                   (click)="markAsRead(item)"
                 >
                   <app-icon name="check-circle" [size]="15" />

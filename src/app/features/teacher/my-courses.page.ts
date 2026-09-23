@@ -26,22 +26,22 @@ interface SectionGroup {
       <div class="space-y-5">
         @for (group of groups(); track group.sectionId) {
           <section class="card">
-            <header class="flex items-center justify-between border-b border-navy-50 px-5 py-3.5">
-              <h2 class="text-sm font-semibold text-navy-800">{{ group.sectionName }}</h2>
-              <span class="chip bg-navy-50 text-navy-500">
+            <header class="flex items-center justify-between border-b border-pine-50 px-5 py-3.5">
+              <h2 class="text-sm font-semibold text-pine-800">{{ group.sectionName }}</h2>
+              <span class="chip bg-pine-50 text-pine-500">
                 {{ group.courses.length }} curso(s)
               </span>
             </header>
             <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
               @for (course of group.courses; track course.id) {
-                <article class="rounded-xl border border-navy-100 px-4 py-3.5">
-                  <p class="text-[11px] font-semibold uppercase tracking-wide text-navy-300">
+                <article class="rounded-xl border border-pine-100 px-4 py-3.5">
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-pine-300">
                     {{ course.courseCode }}
                   </p>
-                  <h3 class="mt-0.5 text-sm font-semibold leading-snug text-navy-900">
+                  <h3 class="mt-0.5 text-sm font-semibold leading-snug text-pine-900">
                     {{ course.courseName }}
                   </h3>
-                  <p class="mt-1 text-xs text-navy-400">
+                  <p class="mt-1 text-xs text-pine-400">
                     {{ course.weeklyHours }} horas semanales
                   </p>
                   <div class="mt-3 flex gap-2">

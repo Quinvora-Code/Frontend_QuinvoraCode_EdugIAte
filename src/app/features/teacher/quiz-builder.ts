@@ -34,10 +34,10 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
   imports: [FormsModule, Icon, Spinner],
   template: `
     <section class="card">
-      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4">
         <div>
-          <h2 class="text-base font-semibold text-navy-900">Cuestionario</h2>
-          <p class="mt-0.5 text-xs text-navy-400">
+          <h2 class="text-base font-semibold text-pine-900">Cuestionario</h2>
+          <p class="mt-0.5 text-xs text-pine-400">
             {{ questions().length }} preguntas · {{ totalScore() }} puntos en total
           </p>
         </div>
@@ -91,19 +91,19 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
               />
             </div>
             <label
-              class="flex items-center gap-3 self-end rounded-xl border border-navy-100 px-3 py-2.5
-                text-sm font-medium text-navy-700"
+              class="flex items-center gap-3 self-end rounded-xl border border-pine-100 px-3 py-2.5
+                text-sm font-medium text-pine-700"
             >
-              <input type="checkbox" class="h-4 w-4 accent-navy-700" [(ngModel)]="shuffleQuestions" />
+              <input type="checkbox" class="h-4 w-4 accent-pine-700" [(ngModel)]="shuffleQuestions" />
               Mezclar preguntas
             </label>
             <label
-              class="flex items-center gap-3 self-end rounded-xl border border-navy-100 px-3 py-2.5
-                text-sm font-medium text-navy-700"
+              class="flex items-center gap-3 self-end rounded-xl border border-pine-100 px-3 py-2.5
+                text-sm font-medium text-pine-700"
             >
               <input
                 type="checkbox"
-                class="h-4 w-4 accent-navy-700"
+                class="h-4 w-4 accent-pine-700"
                 [(ngModel)]="showResultsImmediately"
               />
               Mostrar resultado
@@ -112,12 +112,12 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
 
           @for (question of questions(); track question.ordinal) {
             <fieldset
-              class="rounded-xl border border-navy-100 p-4 transition duration-300 hover:border-navy-200 hover:shadow-[0_10px_24px_-20px_rgba(16,31,66,0.5)]"
+              class="rounded-xl border border-pine-100 p-4 transition duration-300 hover:border-pine-200 hover:shadow-[0_10px_24px_-20px_rgba(20,63,45,0.5)]"
               animate.enter="enter-pop"
               animate.leave="leave-collapse"
             >
               <div class="flex items-start justify-between gap-3">
-                <span class="chip bg-navy-50 text-navy-500">Pregunta {{ question.ordinal }}</span>
+                <span class="chip bg-pine-50 text-pine-500">Pregunta {{ question.ordinal }}</span>
                 <button
                   type="button"
                   class="btn-icon btn-icon-danger"
@@ -169,14 +169,14 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
 
               @if (question.type !== 'OPEN_TEXT') {
                 <div class="mt-4 space-y-2">
-                  <p class="text-xs font-semibold uppercase tracking-wide text-navy-300">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-pine-300">
                     Alternativas · marca la correcta
                   </p>
                   @for (option of question.options; track option.ordinal) {
                     <div class="flex items-center gap-2">
                       <input
                         [type]="question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'"
-                        class="h-4 w-4 accent-navy-700"
+                        class="h-4 w-4 accent-pine-700"
                         [name]="'correct' + question.ordinal"
                         [checked]="option.correct"
                         (change)="markCorrect(question.ordinal, option.ordinal)"
@@ -204,8 +204,8 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
                   @if (question.type !== 'TRUE_FALSE') {
                     <button
                       type="button"
-                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-500
-                        transition hover:text-navy-800"
+                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-pine-500
+                        transition hover:text-pine-800"
                       (click)="addOption(question.ordinal)"
                     >
                       <app-icon name="plus" [size]="14" />
@@ -217,8 +217,8 @@ const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
             </fieldset>
           } @empty {
             <p
-              class="rounded-xl border border-dashed border-navy-200 px-4 py-10 text-center text-sm
-                text-navy-300"
+              class="rounded-xl border border-dashed border-pine-200 px-4 py-10 text-center text-sm
+                text-pine-300"
             >
               Agrega la primera pregunta del cuestionario
             </p>

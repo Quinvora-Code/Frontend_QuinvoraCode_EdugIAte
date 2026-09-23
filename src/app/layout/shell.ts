@@ -19,7 +19,7 @@ import { Sidebar } from './sidebar';
       @if (drawerOpen()) {
         <div class="fixed inset-0 z-40 lg:hidden">
           <div
-            class="absolute inset-0 bg-navy-950/40"
+            class="absolute inset-0 bg-pine-950/40"
             (click)="drawerOpen.set(false)"
             aria-hidden="true"
           ></div>

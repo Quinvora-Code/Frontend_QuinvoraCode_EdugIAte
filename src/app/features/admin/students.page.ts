@@ -81,18 +81,18 @@ import { Spinner } from '../../shared/ui/spinner';
             <tbody>
               @for (student of page().content; track student.id) {
                 <tr>
-                  <td class="font-mono text-xs font-semibold text-navy-500">
+                  <td class="font-mono text-xs font-semibold text-pine-500">
                     {{ student.studentCode }}
                   </td>
                   <td class="whitespace-nowrap">
-                    <p class="font-medium text-navy-800">{{ student.person.listingName }}</p>
+                    <p class="font-medium text-pine-800">{{ student.person.listingName }}</p>
                     @if (student.guardianName) {
-                      <p class="text-xs text-navy-400">Apoderado: {{ student.guardianName }}</p>
+                      <p class="text-xs text-pine-400">Apoderado: {{ student.guardianName }}</p>
                     }
                   </td>
                   <td class="text-sm">{{ student.person.documentNumber }}</td>
                   <td class="text-sm">{{ student.sectionName || 'Sin matricula' }}</td>
-                  <td class="text-sm text-navy-500">{{ student.username || '-' }}</td>
+                  <td class="text-sm text-pine-500">{{ student.username || '-' }}</td>
                   <td>
                     <app-status-badge
                       [label]="statusOf(student).label"
@@ -111,11 +111,11 @@ import { Spinner } from '../../shared/ui/spinner';
                       </button>
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 transition"
+                        class="btn-icon"
                         [class]="
                           student.status === 'ACTIVE'
-                            ? 'text-blush-600 hover:bg-blush-100'
-                            : 'text-mint-600 hover:bg-mint-100'
+                            ? 'btn-icon-danger'
+                            : 'btn-icon-success'
                         "
                         [disabled]="acting()"
                         (click)="toggle(student)"
@@ -161,8 +161,8 @@ import { Spinner } from '../../shared/ui/spinner';
         <form [formGroup]="form" class="space-y-6">
           <app-person-fields [group]="personGroup" />
 
-          <div class="border-t border-navy-100 pt-5">
-            <h3 class="mb-3 text-sm font-semibold text-navy-800">Apoderado</h3>
+          <div class="border-t border-pine-100 pt-5">
+            <h3 class="mb-3 text-sm font-semibold text-pine-800">Apoderado</h3>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
                 <label class="field-label" for="guardianName">Nombre completo</label>
@@ -203,8 +203,8 @@ import { Spinner } from '../../shared/ui/spinner';
             </div>
           </div>
 
-          <div class="border-t border-navy-100 pt-5">
-            <h3 class="mb-3 text-sm font-semibold text-navy-800">Matricula</h3>
+          <div class="border-t border-pine-100 pt-5">
+            <h3 class="mb-3 text-sm font-semibold text-pine-800">Matricula</h3>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
                 <label class="field-label" for="sectionId">Salon</label>
@@ -226,10 +226,10 @@ import { Spinner } from '../../shared/ui/spinner';
               </div>
             </div>
             @if (!editing()) {
-              <label class="mt-4 flex items-center gap-3 text-sm font-medium text-navy-700">
+              <label class="mt-4 flex items-center gap-3 text-sm font-medium text-pine-700">
                 <input
                   type="checkbox"
-                  class="h-4 w-4 accent-navy-700"
+                  class="h-4 w-4 accent-pine-700"
                   formControlName="createCredentials"
                 />
                 Generar usuario y contrasenia inicial

@@ -79,9 +79,9 @@ const ROLE_LABELS: Record<RoleCode, string> = {
               @for (user of page().content; track user.id) {
                 <tr>
                   <td>
-                    <p class="font-medium text-navy-800">{{ user.username }}</p>
+                    <p class="font-medium text-pine-800">{{ user.username }}</p>
                     @if (user.email) {
-                      <p class="text-xs text-navy-400">{{ user.email }}</p>
+                      <p class="text-xs text-pine-400">{{ user.email }}</p>
                     }
                   </td>
                   <td class="whitespace-nowrap text-sm">{{ user.person.listingName }}</td>
@@ -215,15 +215,15 @@ const ROLE_LABELS: Record<RoleCode, string> = {
               [(ngModel)]="resetDraft.newPassword"
             />
           </div>
-          <label class="flex items-center gap-3 text-sm font-medium text-navy-700">
+          <label class="flex items-center gap-3 text-sm font-medium text-pine-700">
             <input
               type="checkbox"
-              class="h-4 w-4 accent-navy-700"
+              class="h-4 w-4 accent-pine-700"
               [(ngModel)]="resetDraft.forceChangeOnNextLogin"
             />
             Obligar a cambiarla en el proximo ingreso
           </label>
-          <p class="rounded-xl bg-navy-50 px-4 py-3 text-xs text-navy-500">
+          <p class="rounded-xl bg-pine-50 px-4 py-3 text-xs text-pine-500">
             Al restablecer se cierran todas las sesiones activas del usuario.
           </p>
         </div>

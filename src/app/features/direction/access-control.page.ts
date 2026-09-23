@@ -34,15 +34,15 @@ interface CategoryGroup {
     @if (loading()) {
       <div class="flex justify-center py-20"><app-spinner label="Cargando accesos" /></div>
     } @else {
-      <div class="mb-5 inline-flex rounded-xl border border-navy-200 bg-surface p-1">
+      <div class="mb-5 inline-flex rounded-xl border border-pine-200 bg-surface p-1">
         @for (role of roles(); track role.role.code) {
           <button
             type="button"
             class="rounded-lg px-4 py-2 text-sm font-semibold transition"
             [class]="
               activeRole() === role.role.code
-                ? 'bg-navy-800 text-white'
-                : 'text-navy-500 hover:bg-navy-50'
+                ? 'bg-pine-800 text-white'
+                : 'text-pine-500 hover:bg-pine-50'
             "
             (click)="selectRole(role.role.code)"
           >
@@ -53,13 +53,13 @@ interface CategoryGroup {
 
       <section class="card overflow-hidden">
         <header
-          class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 px-5 py-4"
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-100 px-5 py-4"
         >
           <div>
-            <h2 class="text-base font-semibold text-navy-900">
+            <h2 class="text-base font-semibold text-pine-900">
               Modulos habilitados para {{ currentRoleName() }}
             </h2>
-            <p class="mt-0.5 text-xs text-navy-400">
+            <p class="mt-0.5 text-xs text-pine-400">
               Los cambios se aplican de inmediato, sin necesidad de volver a iniciar sesion.
             </p>
           </div>
@@ -87,20 +87,20 @@ interface CategoryGroup {
             </thead>
             <tbody>
               @for (group of groups(); track group.category) {
-                <tr class="bg-navy-50/70">
-                  <td colspan="5" class="text-xs font-semibold uppercase tracking-wide text-navy-400">
+                <tr class="bg-pine-50/70">
+                  <td colspan="5" class="text-xs font-semibold uppercase tracking-wide text-pine-400">
                     {{ group.label }}
                   </td>
                 </tr>
                 @for (module of group.modules; track module.code) {
                   <tr [class.opacity-50]="!module.configurable">
                     <td>
-                      <p class="font-medium text-navy-800">{{ module.name }}</p>
+                      <p class="font-medium text-pine-800">{{ module.name }}</p>
                       @if (module.description) {
-                        <p class="text-xs text-navy-400">{{ module.description }}</p>
+                        <p class="text-xs text-pine-400">{{ module.description }}</p>
                       }
                       @if (!module.configurable) {
-                        <span class="chip mt-1 bg-navy-50 text-navy-400">
+                        <span class="chip mt-1 bg-pine-50 text-pine-400">
                           <app-icon name="lock" [size]="12" />
                           No configurable
                         </span>
@@ -110,7 +110,7 @@ interface CategoryGroup {
                       <td class="text-center">
                         <input
                           type="checkbox"
-                          class="h-4 w-4 accent-navy-700 disabled:cursor-not-allowed"
+                          class="h-4 w-4 accent-pine-700 disabled:cursor-not-allowed"
                           [checked]="valueOf(module.code, action)"
                           [disabled]="!module.configurable"
                           (change)="toggle(module.code, action)"

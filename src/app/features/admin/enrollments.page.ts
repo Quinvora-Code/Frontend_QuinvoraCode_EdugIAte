@@ -61,9 +61,9 @@ import { Spinner } from '../../shared/ui/spinner';
             <tbody>
               @for (item of enrollments(); track item.id; let i = $index) {
                 <tr>
-                  <td class="text-navy-300">{{ i + 1 }}</td>
-                  <td class="whitespace-nowrap font-medium text-navy-800">{{ item.studentName }}</td>
-                  <td class="font-mono text-xs text-navy-500">{{ item.studentCode }}</td>
+                  <td class="text-pine-300">{{ i + 1 }}</td>
+                  <td class="whitespace-nowrap font-medium text-pine-800">{{ item.studentName }}</td>
+                  <td class="font-mono text-xs text-pine-500">{{ item.studentCode }}</td>
                   <td class="text-sm">{{ item.enrollmentDate | date: 'd MMM y' }}</td>
                   <td>
                     <app-status-badge [label]="statusOf(item).label" [tone]="statusOf(item).tone" />
@@ -71,8 +71,8 @@ import { Spinner } from '../../shared/ui/spinner';
                   <td class="text-right">
                     <button
                       type="button"
-                      class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-navy-600
-                        transition hover:bg-navy-50"
+                      class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-pine-600
+                        transition hover:bg-pine-50"
                       (click)="openTransfer(item)"
                     >
                       Trasladar
@@ -115,16 +115,16 @@ import { Spinner } from '../../shared/ui/spinner';
                   text-left transition"
                 [class]="
                   selectedStudent()?.id === student.id
-                    ? 'border-navy-400 bg-navy-50'
-                    : 'border-navy-100 hover:bg-navy-50'
+                    ? 'border-pine-400 bg-pine-50'
+                    : 'border-pine-100 hover:bg-pine-50'
                 "
                 (click)="selectedStudent.set(student)"
               >
                 <span class="min-w-0">
-                  <span class="block truncate text-sm font-medium text-navy-800">
+                  <span class="block truncate text-sm font-medium text-pine-800">
                     {{ student.person.listingName }}
                   </span>
-                  <span class="block text-xs text-navy-400">
+                  <span class="block text-xs text-pine-400">
                     {{ student.studentCode }} · {{ student.sectionName || 'Sin matricula' }}
                   </span>
                 </span>
@@ -133,7 +133,7 @@ import { Spinner } from '../../shared/ui/spinner';
                 }
               </button>
             } @empty {
-              <p class="py-8 text-center text-sm text-navy-300">
+              <p class="py-8 text-center text-sm text-pine-300">
                 {{ studentSearch ? 'Sin resultados' : 'Escribe para buscar alumnos' }}
               </p>
             }

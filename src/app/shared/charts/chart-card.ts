@@ -15,9 +15,9 @@ export interface ChartTable {
     <section class="card card-interactive flex h-full flex-col">
       <header class="flex items-start justify-between gap-3 px-5 pt-4">
         <div class="min-w-0">
-          <h2 class="text-sm font-semibold text-navy-900">{{ title() }}</h2>
+          <h2 class="text-sm font-semibold text-pine-900">{{ title() }}</h2>
           @if (subtitle()) {
-            <p class="mt-0.5 text-xs text-navy-400">{{ subtitle() }}</p>
+            <p class="mt-0.5 text-xs text-pine-400">{{ subtitle() }}</p>
           }
         </div>
         <div class="flex shrink-0 items-center gap-1">
@@ -39,10 +39,10 @@ export interface ChartTable {
       <div class="flex-1 px-3 pb-3 pt-1 sm:px-4">
         @if (empty()) {
           <div class="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center">
-            <span class="float-soft rounded-xl bg-navy-50 p-2.5 text-navy-300">
+            <span class="float-soft rounded-xl bg-pine-50 p-2.5 text-pine-300">
               <app-icon name="bar-chart" [size]="20" />
             </span>
-            <p class="text-xs text-navy-400">{{ emptyLabel() }}</p>
+            <p class="text-xs text-pine-400">{{ emptyLabel() }}</p>
           </div>
         } @else {
           <div [class.hidden]="showTable()">

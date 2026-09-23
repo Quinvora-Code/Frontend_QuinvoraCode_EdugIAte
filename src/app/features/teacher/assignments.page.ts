@@ -98,30 +98,30 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
                   <td>
                     <a
                       [routerLink]="['/docente/trabajos', item.id]"
-                      class="font-semibold text-navy-900 hover:underline"
+                      class="font-semibold text-pine-900 hover:underline"
                     >
                       {{ item.title }}
                     </a>
-                    <p class="text-xs text-navy-400">
+                    <p class="text-xs text-pine-400">
                       {{ item.type === 'QUIZ' ? 'Cuestionario' : 'Archivo o enlace' }} ·
                       {{ item.maxScore }} pts
                     </p>
                   </td>
                   <td>
                     <p class="text-sm">{{ item.courseName }}</p>
-                    <p class="text-xs text-navy-400">{{ item.sectionName }}</p>
+                    <p class="text-xs text-pine-400">{{ item.sectionName }}</p>
                   </td>
                   <td class="whitespace-nowrap text-sm">
                     {{ item.dueDate | date: 'd MMM, h:mm a' }}
                   </td>
                   <td>
                     @if (item.stats) {
-                      <p class="text-sm font-medium text-navy-800">
+                      <p class="text-sm font-medium text-pine-800">
                         {{ item.stats.submitted }}/{{ item.stats.totalStudents }} entregados
                       </p>
-                      <p class="text-xs text-navy-400">{{ item.stats.graded }} calificados</p>
+                      <p class="text-xs text-pine-400">{{ item.stats.graded }} calificados</p>
                     } @else {
-                      <span class="text-navy-300">-</span>
+                      <span class="text-pine-300">-</span>
                     }
                   </td>
                   <td>
@@ -270,9 +270,9 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
             </div>
           </div>
 
-          <div class="rounded-xl border border-navy-100 px-4 py-3">
-            <label class="flex items-center gap-3 text-sm font-medium text-navy-700">
-              <input type="checkbox" class="h-4 w-4 accent-navy-700" formControlName="allowLate" />
+          <div class="rounded-xl border border-pine-100 px-4 py-3">
+            <label class="flex items-center gap-3 text-sm font-medium text-pine-700">
+              <input type="checkbox" class="h-4 w-4 accent-pine-700" formControlName="allowLate" />
               Permitir entregas fuera de plazo
             </label>
             @if (form.controls.allowLate.value) {

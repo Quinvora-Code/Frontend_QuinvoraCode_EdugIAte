@@ -9,22 +9,22 @@ import { Icon } from './icon';
   template: `
     <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
-        class="modal-backdrop absolute inset-0 bg-navy-950/40 backdrop-blur-[3px]"
+        class="modal-backdrop absolute inset-0 bg-pine-950/40 backdrop-blur-[3px]"
         (click)="closed.emit()"
         aria-hidden="true"
       ></div>
       <div
         class="modal-panel relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden
-          rounded-t-2xl bg-surface shadow-2xl shadow-navy-950/30 sm:rounded-2xl"
+          rounded-t-2xl bg-surface shadow-2xl shadow-pine-950/30 sm:rounded-2xl"
         [class]="widthClass()"
         role="dialog"
         aria-modal="true"
       >
-        <header class="flex items-start justify-between gap-4 border-b border-navy-100 px-5 py-4">
+        <header class="flex items-start justify-between gap-4 border-b border-pine-100 px-5 py-4">
           <div>
-            <h2 class="text-base font-semibold text-navy-900">{{ title() }}</h2>
+            <h2 class="text-base font-semibold text-pine-900">{{ title() }}</h2>
             @if (subtitle()) {
-              <p class="mt-0.5 text-xs text-navy-400">{{ subtitle() }}</p>
+              <p class="mt-0.5 text-xs text-pine-400">{{ subtitle() }}</p>
             }
           </div>
           <button type="button" class="btn-icon" (click)="closed.emit()" aria-label="Cerrar">
@@ -34,7 +34,7 @@ import { Icon } from './icon';
         <div class="flex-1 overflow-y-auto px-5 py-4">
           <ng-content />
         </div>
-        <footer class="flex flex-wrap justify-end gap-2 border-t border-navy-100 px-5 py-4">
+        <footer class="flex flex-wrap justify-end gap-2 border-t border-pine-100 px-5 py-4">
           <ng-content select="[modalFooter]" />
         </footer>
       </div>

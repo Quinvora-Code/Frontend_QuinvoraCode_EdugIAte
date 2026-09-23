@@ -22,9 +22,9 @@ const STYLES: Record<ToastKind, { wrapper: string; icon: string; bar: string; na
     name: 'alert-triangle',
   },
   info: {
-    wrapper: 'border-navy-200 bg-white',
-    icon: 'bg-navy-50 text-navy-600',
-    bar: 'bg-navy-500',
+    wrapper: 'border-pine-200 bg-white',
+    icon: 'bg-pine-50 text-pine-600',
+    bar: 'bg-pine-500',
     name: 'info',
   },
 };
@@ -44,7 +44,7 @@ const STYLES: Record<ToastKind, { wrapper: string; icon: string; bar: string; na
           animate.enter="toast-in"
           animate.leave="toast-out"
           class="pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden
-            rounded-2xl border p-3.5 shadow-xl shadow-navy-900/10"
+            rounded-2xl border p-3.5 shadow-xl shadow-pine-900/10"
           [class]="styleOf(toast).wrapper"
           role="status"
         >
@@ -52,9 +52,9 @@ const STYLES: Record<ToastKind, { wrapper: string; icon: string; bar: string; na
             <app-icon [name]="styleOf(toast).name" [size]="18" />
           </span>
           <div class="min-w-0 flex-1 pt-0.5">
-            <p class="text-sm font-semibold text-navy-900">{{ toast.title }}</p>
+            <p class="text-sm font-semibold text-pine-900">{{ toast.title }}</p>
             @if (toast.detail) {
-              <p class="mt-0.5 text-xs text-navy-500">{{ toast.detail }}</p>
+              <p class="mt-0.5 text-xs text-pine-500">{{ toast.detail }}</p>
             }
           </div>
           <button

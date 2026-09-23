@@ -38,8 +38,8 @@ import { QuizBuilder } from './quiz-builder';
   template: `
     <a
       routerLink="/docente/trabajos"
-      class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-navy-500
-        transition hover:text-navy-800"
+      class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-pine-500
+        transition hover:text-pine-800"
     >
       <app-icon name="arrow-left" [size]="16" />
       Volver a trabajos
@@ -51,11 +51,11 @@ import { QuizBuilder } from './quiz-builder';
       <section class="card card-pad mb-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="min-w-0">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-navy-300">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-pine-300">
               {{ work.courseName }} · {{ work.sectionName }}
             </p>
-            <h1 class="mt-1 text-2xl font-semibold tracking-tight text-navy-900">{{ work.title }}</h1>
-            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-navy-500">
+            <h1 class="mt-1 text-2xl font-semibold tracking-tight text-pine-900">{{ work.title }}</h1>
+            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-pine-500">
               <span class="inline-flex items-center gap-1.5">
                 <app-icon name="clock" [size]="15" />
                 Vence {{ work.dueDate | date: 'd MMM y, h:mm a' }}
@@ -70,23 +70,23 @@ import { QuizBuilder } from './quiz-builder';
           @if (work.stats; as stats) {
             <div class="grid grid-cols-3 gap-4 text-center">
               <div>
-                <p class="text-2xl font-bold text-navy-900">{{ stats.submitted }}</p>
-                <p class="text-[11px] text-navy-400">Entregados</p>
+                <p class="text-2xl font-bold text-pine-900">{{ stats.submitted }}</p>
+                <p class="text-[11px] text-pine-400">Entregados</p>
               </div>
               <div>
                 <p class="text-2xl font-bold text-mint-600">{{ stats.graded }}</p>
-                <p class="text-[11px] text-navy-400">Calificados</p>
+                <p class="text-[11px] text-pine-400">Calificados</p>
               </div>
               <div>
                 <p class="text-2xl font-bold text-sun-700">{{ stats.pending }}</p>
-                <p class="text-[11px] text-navy-400">Pendientes</p>
+                <p class="text-[11px] text-pine-400">Pendientes</p>
               </div>
             </div>
           }
         </div>
 
-        <div class="mt-5 border-t border-navy-50 pt-4">
-          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-navy-300">
+        <div class="mt-5 border-t border-pine-50 pt-4">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-pine-300">
             Material del trabajo
           </p>
           <app-attachment-list
@@ -98,8 +98,8 @@ import { QuizBuilder } from './quiz-builder';
           <div class="mt-3 grid gap-3 sm:grid-cols-2">
             <label
               class="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2
-                border-dashed border-navy-200 px-4 py-3 text-sm font-medium text-navy-500
-                transition hover:border-navy-400 hover:bg-navy-50"
+                border-dashed border-pine-200 px-4 py-3 text-sm font-medium text-pine-500
+                transition hover:border-pine-400 hover:bg-pine-50"
               [class.pointer-events-none]="busy()"
               [class.opacity-60]="busy()"
             >
@@ -136,8 +136,8 @@ import { QuizBuilder } from './quiz-builder';
       }
 
       <section class="card overflow-hidden">
-        <header class="flex items-center justify-between border-b border-navy-100 px-5 py-4">
-          <h2 class="text-base font-semibold text-navy-900">Entregas de los alumnos</h2>
+        <header class="flex items-center justify-between border-b border-pine-100 px-5 py-4">
+          <h2 class="text-base font-semibold text-pine-900">Entregas de los alumnos</h2>
           <button
             type="button"
             class="btn-icon"
@@ -165,8 +165,8 @@ import { QuizBuilder } from './quiz-builder';
                 @for (item of submissions(); track item.id) {
                   <tr>
                     <td>
-                      <p class="font-medium text-navy-800">{{ item.studentName }}</p>
-                      <p class="text-xs text-navy-400">{{ item.studentCode }}</p>
+                      <p class="font-medium text-pine-800">{{ item.studentName }}</p>
+                      <p class="text-xs text-pine-400">{{ item.studentCode }}</p>
                     </td>
                     <td>
                       <app-status-badge
@@ -181,18 +181,18 @@ import { QuizBuilder } from './quiz-builder';
                           <span class="ml-1 text-xs font-semibold text-blush-700">tardia</span>
                         }
                       } @else {
-                        <span class="text-navy-300">Sin enviar</span>
+                        <span class="text-pine-300">Sin enviar</span>
                       }
                     </td>
-                    <td class="text-sm text-navy-500">{{ item.attachments.length }}</td>
-                    <td class="font-semibold text-navy-900">
+                    <td class="text-sm text-pine-500">{{ item.attachments.length }}</td>
+                    <td class="font-semibold text-pine-900">
                       {{ item.score !== undefined && item.score !== null ? item.score : '-' }}
                     </td>
                     <td class="text-right">
                       <button
                         type="button"
-                        class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-navy-600
-                          transition hover:bg-navy-50 disabled:cursor-not-allowed
+                        class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-pine-600
+                          transition hover:bg-pine-50 disabled:cursor-not-allowed
                           disabled:opacity-40"
                         [disabled]="item.status === 'PENDING'"
                         (click)="openGrade(item)"
@@ -225,11 +225,11 @@ import { QuizBuilder } from './quiz-builder';
           <app-attachment-list [attachments]="target.attachments" emptyLabel="El alumno no adjunto archivos" />
 
           @if (target.studentNote) {
-            <div class="rounded-xl bg-navy-50 px-4 py-3">
-              <p class="text-xs font-semibold uppercase tracking-wide text-navy-400">
+            <div class="rounded-xl bg-pine-50 px-4 py-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-pine-400">
                 Comentario del alumno
               </p>
-              <p class="mt-1 text-sm text-navy-700">{{ target.studentNote }}</p>
+              <p class="mt-1 text-sm text-pine-700">{{ target.studentNote }}</p>
             </div>
           }
 
@@ -256,8 +256,8 @@ import { QuizBuilder } from './quiz-builder';
             <textarea id="feedback" rows="3" class="field-control" [(ngModel)]="feedback"></textarea>
           </div>
 
-          <label class="flex items-center gap-3 text-sm font-medium text-navy-700">
-            <input type="checkbox" class="h-4 w-4 accent-navy-700" [(ngModel)]="returnToStudent" />
+          <label class="flex items-center gap-3 text-sm font-medium text-pine-700">
+            <input type="checkbox" class="h-4 w-4 accent-pine-700" [(ngModel)]="returnToStudent" />
             Devolver al alumno para que vea las observaciones
           </label>
         </div>

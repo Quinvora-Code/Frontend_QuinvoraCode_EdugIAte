@@ -35,11 +35,11 @@ export interface TaskOptions<T> {
 }
 
 const ICON_COLORS: Record<string, string> = {
-  success: '#12805c',
-  error: '#d23a63',
-  warning: '#e0a200',
-  info: '#3a5aa8',
-  question: '#3a5aa8',
+  success: '#1f7a4d',
+  error: '#c43c3c',
+  warning: '#c9920f',
+  info: '#2f855a',
+  question: '#2f855a',
 };
 
 const TONE_ICON: Record<AlertTone, SweetAlertIcon> = {

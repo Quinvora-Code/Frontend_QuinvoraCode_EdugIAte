@@ -49,8 +49,8 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
           <article class="card card-pad">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <h2 class="text-lg font-semibold text-navy-900">{{ section.displayName }}</h2>
-                <p class="mt-0.5 text-xs text-navy-400">
+                <h2 class="text-lg font-semibold text-pine-900">{{ section.displayName }}</h2>
+                <p class="mt-0.5 text-xs text-pine-400">
                   {{ section.room || 'Aula sin asignar' }}
                   @if (section.floor) {
                     · {{ section.floor }}
@@ -69,11 +69,11 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg p-1.5 transition"
+                  class="btn-icon"
                   [class]="
                     section.active
-                      ? 'text-blush-600 hover:bg-blush-100'
-                      : 'text-mint-600 hover:bg-mint-100'
+                      ? 'btn-icon-danger'
+                      : 'btn-icon-success'
                   "
                   [disabled]="acting()"
                   (click)="toggle(section)"
@@ -86,21 +86,21 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
 
             <div class="mt-4">
               <div class="mb-1.5 flex items-center justify-between text-xs">
-                <span class="font-medium text-navy-500">Matriculados</span>
-                <span class="text-navy-400">
+                <span class="font-medium text-pine-500">Matriculados</span>
+                <span class="text-pine-400">
                   {{ section.enrolledCount }}/{{ section.capacity }}
                 </span>
               </div>
-              <div class="h-2 overflow-hidden rounded-full bg-navy-50">
+              <div class="h-2 overflow-hidden rounded-full bg-pine-50">
                 <div
-                  class="h-full rounded-full bg-navy-500"
+                  class="h-full rounded-full bg-pine-500"
                   [style.width.%]="occupancy(section)"
                 ></div>
               </div>
             </div>
 
-            <p class="mt-4 border-t border-navy-50 pt-3 text-xs text-navy-400">
-              Tutor: <span class="font-medium text-navy-600">{{ section.tutorName || 'Sin asignar' }}</span>
+            <p class="mt-4 border-t border-pine-50 pt-3 text-xs text-pine-400">
+              Tutor: <span class="font-medium text-pine-600">{{ section.tutorName || 'Sin asignar' }}</span>
             </p>
           </article>
         }

@@ -20,11 +20,11 @@ const matchPasswords = (group: AbstractControl) => {
   template: `
     <div class="flex min-h-dvh items-center justify-center bg-canvas px-5 py-12">
       <div class="card card-pad modal-panel w-full max-w-md">
-        <span class="inline-flex rounded-xl bg-navy-50 p-2.5 text-navy-600">
+        <span class="inline-flex rounded-xl bg-pine-50 p-2.5 text-pine-600">
           <app-icon name="lock" [size]="22" />
         </span>
-        <h1 class="mt-4 text-xl font-semibold text-navy-900">Cambiar contrasenia</h1>
-        <p class="mt-1.5 text-sm text-navy-400">
+        <h1 class="mt-4 text-xl font-semibold text-pine-900">Cambiar contrasenia</h1>
+        <p class="mt-1.5 text-sm text-pine-400">
           @if (mustChange()) {
             Por seguridad debes definir una contrasenia propia antes de continuar.
           } @else {

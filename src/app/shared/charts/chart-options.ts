@@ -30,7 +30,7 @@ const tooltipBase = {
   borderColor: CHART.grid,
   borderWidth: 1,
   padding: [8, 12],
-  extraCssText: 'border-radius:12px;box-shadow:0 14px 30px -16px rgba(16,31,66,0.35);',
+  extraCssText: 'border-radius:12px;box-shadow:0 14px 30px -16px rgba(20,63,45,0.35);',
   textStyle: { color: CHART.ink, fontFamily: CHART.font, fontSize: 12 },
 };
 
@@ -239,7 +239,7 @@ export const barOption = (config: {
         barMaxWidth: 24,
         barCategoryGap: '38%',
         showBackground: true,
-        backgroundStyle: { color: 'rgba(58,90,168,0.04)', borderRadius: 4 },
+        backgroundStyle: { color: 'rgba(47,133,90,0.04)', borderRadius: 4 },
         label: {
           show: true,
           position: horizontal ? 'right' : 'top',
@@ -250,7 +250,7 @@ export const barOption = (config: {
           formatter: ({ value }: { value: number }) => `${formatNumber(value, decimals)}${unit}`,
         },
         emphasis: {
-          itemStyle: { shadowBlur: 14, shadowColor: 'rgba(16,31,66,0.28)', opacity: 0.92 },
+          itemStyle: { shadowBlur: 14, shadowColor: 'rgba(20,63,45,0.28)', opacity: 0.92 },
         },
         markLine: referenceMarkLine(config.reference, horizontal),
         animationDuration: 1100,
@@ -378,7 +378,7 @@ export const stackedBarOption = (config: {
     tooltip: {
       ...tooltipBase,
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(58,90,168,0.05)' } },
+      axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(47,133,90,0.05)' } },
       formatter: (params: { dataIndex: number; seriesName: string; value: number; color: string }[]) =>
         tooltipTitle(config.categories[params[0]?.dataIndex ?? 0] ?? '') +
         params

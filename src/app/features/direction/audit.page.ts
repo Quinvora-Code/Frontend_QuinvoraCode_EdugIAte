@@ -48,22 +48,22 @@ import { Spinner } from '../../shared/ui/spinner';
                   <td class="whitespace-nowrap text-sm">
                     {{ log.createdAt | date: 'd MMM y, h:mm a' }}
                   </td>
-                  <td class="whitespace-nowrap text-sm font-medium text-navy-800">
+                  <td class="whitespace-nowrap text-sm font-medium text-pine-800">
                     {{ log.username || 'Sistema' }}
                   </td>
                   <td>
-                    <span class="chip bg-navy-50 font-mono text-[11px] text-navy-600">
+                    <span class="chip bg-pine-50 font-mono text-[11px] text-pine-600">
                       {{ log.action }}
                     </span>
                   </td>
-                  <td class="text-sm text-navy-500">
+                  <td class="text-sm text-pine-500">
                     {{ log.entityType || '-' }}
                     @if (log.entityId) {
-                      <span class="text-navy-300">#{{ log.entityId }}</span>
+                      <span class="text-pine-300">#{{ log.entityId }}</span>
                     }
                   </td>
-                  <td class="max-w-md text-sm text-navy-500">{{ log.detail || '-' }}</td>
-                  <td class="whitespace-nowrap font-mono text-xs text-navy-400">
+                  <td class="max-w-md text-sm text-pine-500">{{ log.detail || '-' }}</td>
+                  <td class="whitespace-nowrap font-mono text-xs text-pine-400">
                     {{ log.ipAddress || '-' }}
                   </td>
                 </tr>

@@ -39,15 +39,15 @@ import { Spinner } from '../../shared/ui/spinner';
         @for (year of years(); track year.id) {
           <section class="card">
             <header
-              class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-50
+              class="flex flex-wrap items-center justify-between gap-3 border-b border-pine-50
                 px-5 py-4"
             >
               <div>
                 <div class="flex items-center gap-2.5">
-                  <h2 class="text-lg font-semibold text-navy-900">{{ year.name }}</h2>
+                  <h2 class="text-lg font-semibold text-pine-900">{{ year.name }}</h2>
                   <app-status-badge [label]="statusOf(year).label" [tone]="statusOf(year).tone" />
                 </div>
-                <p class="mt-0.5 text-sm text-navy-400">
+                <p class="mt-0.5 text-sm text-pine-400">
                   {{ year.startDate | date: 'd MMM y' }} — {{ year.endDate | date: 'd MMM y' }}
                 </p>
               </div>
@@ -99,21 +99,21 @@ import { Spinner } from '../../shared/ui/spinner';
                       class="rounded-xl border px-4 py-3"
                       [class]="
                         period.current
-                          ? 'border-navy-300 bg-navy-50'
-                          : 'border-navy-100 bg-surface'
+                          ? 'border-pine-300 bg-pine-50'
+                          : 'border-pine-100 bg-surface'
                       "
                     >
                       <div class="flex items-start justify-between gap-2">
                         <div>
-                          <p class="text-sm font-semibold text-navy-900">{{ period.name }}</p>
-                          <p class="mt-0.5 text-xs text-navy-400">
+                          <p class="text-sm font-semibold text-pine-900">{{ period.name }}</p>
+                          <p class="mt-0.5 text-xs text-pine-400">
                             {{ period.startDate | date: 'd MMM' }} —
                             {{ period.endDate | date: 'd MMM' }}
                           </p>
                         </div>
                         <button
                           type="button"
-                          class="rounded-lg p-1 text-navy-300 transition hover:bg-navy-50
+                          class="rounded-lg p-1 text-pine-300 transition hover:bg-pine-50
                             hover:text-blush-600"
                           [disabled]="acting()"
                           (click)="deletePeriod(period.id)"
@@ -123,13 +123,13 @@ import { Spinner } from '../../shared/ui/spinner';
                         </button>
                       </div>
                       @if (period.current) {
-                        <span class="chip mt-2 bg-navy-800 text-white">En curso</span>
+                        <span class="chip mt-2 bg-pine-800 text-white">En curso</span>
                       }
                     </article>
                   }
                 </div>
               } @else {
-                <p class="py-6 text-center text-sm text-navy-300">
+                <p class="py-6 text-center text-sm text-pine-300">
                   Este anio aun no tiene periodos configurados
                 </p>
               }

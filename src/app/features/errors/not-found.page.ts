@@ -9,12 +9,12 @@ import { Icon } from '../../shared/ui/icon';
   imports: [Icon],
   template: `
     <div class="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <span class="rounded-2xl bg-navy-50 p-4 text-navy-400">
+      <span class="rounded-2xl bg-pine-50 p-4 text-pine-400">
         <app-icon name="search" [size]="32" />
       </span>
       <div>
-        <h1 class="text-xl font-semibold text-navy-900">Pagina no encontrada</h1>
-        <p class="mt-1.5 text-sm text-navy-400">La direccion que buscas no existe o fue movida.</p>
+        <h1 class="text-xl font-semibold text-pine-900">Pagina no encontrada</h1>
+        <p class="mt-1.5 text-sm text-pine-400">La direccion que buscas no existe o fue movida.</p>
       </div>
       <button
         type="button"

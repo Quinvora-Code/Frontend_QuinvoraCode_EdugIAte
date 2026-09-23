@@ -13,8 +13,8 @@ import { Icon } from '../../shared/ui/icon';
         <app-icon name="shield" [size]="32" />
       </span>
       <div>
-        <h1 class="text-xl font-semibold text-navy-900">No tienes acceso a este modulo</h1>
-        <p class="mt-1.5 max-w-md text-sm text-navy-400">
+        <h1 class="text-xl font-semibold text-pine-900">No tienes acceso a este modulo</h1>
+        <p class="mt-1.5 max-w-md text-sm text-pine-400">
           Tu rol no cuenta con permisos para esta seccion. Si crees que es un error, comunicate con
           direccion.
         </p>

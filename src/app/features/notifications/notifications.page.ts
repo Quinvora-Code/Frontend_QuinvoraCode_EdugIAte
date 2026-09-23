@@ -45,18 +45,18 @@ const ICONS: Record<NotificationType, string> = {
         <ul>
           @for (item of page().content; track item.id) {
             <li
-              class="flex items-start gap-3 border-b border-navy-50 px-5 py-4 last:border-b-0"
-              [class.bg-navy-50]="!item.read"
+              class="flex items-start gap-3 border-b border-pine-50 px-5 py-4 last:border-b-0"
+              [class.bg-pine-50]="!item.read"
             >
-              <span class="mt-0.5 rounded-lg bg-navy-100 p-2 text-navy-600">
+              <span class="mt-0.5 rounded-lg bg-pine-100 p-2 text-pine-600">
                 <app-icon [name]="iconOf(item)" [size]="16" />
               </span>
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-navy-800">{{ item.title }}</p>
+                <p class="text-sm font-semibold text-pine-800">{{ item.title }}</p>
                 @if (item.message) {
-                  <p class="mt-0.5 text-sm text-navy-500">{{ item.message }}</p>
+                  <p class="mt-0.5 text-sm text-pine-500">{{ item.message }}</p>
                 }
-                <p class="mt-1 text-xs text-navy-300">{{ item.createdAt | date: 'medium' }}</p>
+                <p class="mt-1 text-xs text-pine-300">{{ item.createdAt | date: 'medium' }}</p>
               </div>
               @if (!item.read) {
                 <button

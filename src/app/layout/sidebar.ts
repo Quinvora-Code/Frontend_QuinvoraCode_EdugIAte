@@ -9,22 +9,23 @@ import { Icon } from '../shared/ui/icon';
   imports: [RouterLink, RouterLinkActive, Icon],
   template: `
     <aside
-      class="flex h-full w-72 flex-col border-r border-navy-100 bg-surface"
+      class="flex h-full w-72 flex-col border-r border-pine-100 bg-surface"
       aria-label="Navegacion principal"
     >
       <div class="flex items-center gap-3 px-6 py-6">
-        <span
-          class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy-800 font-display
-            text-base font-bold text-sun-300 transition-transform duration-500 hover:rotate-[-8deg]
-            hover:scale-105"
-        >
-          CX
-        </span>
+        <img
+          src="logo.png"
+          alt=""
+          width="44"
+          height="44"
+          class="h-11 w-11 shrink-0 object-contain transition-transform duration-500
+            hover:rotate-[-8deg] hover:scale-105"
+        />
         <div class="min-w-0">
-          <p class="truncate font-display text-lg font-bold leading-tight text-navy-900">
+          <p class="truncate font-display text-lg font-bold leading-tight text-pine-900">
             I.E CMCR
           </p>
-          <p class="truncate text-[11px] text-navy-400">Carlos Manuel Cox Rose</p>
+          <p class="truncate text-[11px] text-pine-400">Carlos Manuel Cox Rose</p>
         </div>
         <button
           type="button"
@@ -40,7 +41,7 @@ import { Icon } from '../shared/ui/icon';
         @for (group of menu(); track group.category) {
           @if (group.label) {
             <p
-              class="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-navy-300"
+              class="mb-1 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-pine-300"
             >
               {{ group.label }}
             </p>

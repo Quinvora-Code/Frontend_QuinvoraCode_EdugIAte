@@ -3,10 +3,10 @@ import { ScheduleSlotResponse, WeeklyScheduleResponse } from '../../core/models/
 import { EmptyState } from '../ui/empty-state';
 
 const TONES = [
-  'bg-lilac-100 text-lilac-700 border-lilac-200',
+  'bg-clay-100 text-clay-700 border-clay-200',
   'bg-lime-100 text-lime-700 border-lime-200',
   'bg-blush-100 text-blush-700 border-blush-200',
-  'bg-steel-100 text-steel-700 border-steel-200',
+  'bg-sage-100 text-sage-700 border-sage-200',
   'bg-sun-100 text-sun-700 border-sun-200',
 ];
 
@@ -19,8 +19,8 @@ const TONES = [
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         @for (day of schedule().days; track day.dayOfWeek) {
           <section class="card overflow-hidden">
-            <header class="border-b border-navy-50 bg-navy-50/60 px-4 py-2.5">
-              <h3 class="text-sm font-semibold text-navy-700">{{ day.label }}</h3>
+            <header class="border-b border-pine-50 bg-pine-50/60 px-4 py-2.5">
+              <h3 class="text-sm font-semibold text-pine-700">{{ day.label }}</h3>
             </header>
             <div class="space-y-2 p-3">
               @for (slot of day.slots; track slot.id) {
@@ -39,7 +39,7 @@ const TONES = [
                   }
                 </article>
               } @empty {
-                <p class="px-1 py-6 text-center text-xs text-navy-300">Sin clases</p>
+                <p class="px-1 py-6 text-center text-xs text-pine-300">Sin clases</p>
               }
             </div>
           </section>

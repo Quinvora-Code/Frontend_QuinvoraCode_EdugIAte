@@ -58,21 +58,21 @@ import { Spinner } from '../../shared/ui/spinner';
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         @for (day of data.days; track day.dayOfWeek) {
           <section class="card overflow-hidden">
-            <header class="border-b border-navy-50 bg-navy-50/60 px-4 py-2.5">
-              <h3 class="text-sm font-semibold text-navy-700">{{ day.label }}</h3>
+            <header class="border-b border-pine-50 bg-pine-50/60 px-4 py-2.5">
+              <h3 class="text-sm font-semibold text-pine-700">{{ day.label }}</h3>
             </header>
             <div class="space-y-2 p-3">
               @for (slot of day.slots; track slot.id) {
-                <article class="rounded-xl border border-navy-100 px-3 py-2.5">
+                <article class="rounded-xl border border-pine-100 px-3 py-2.5">
                   <div class="flex items-start justify-between gap-2">
-                    <p class="text-[11px] font-semibold text-navy-400">
+                    <p class="text-[11px] font-semibold text-pine-400">
                       {{ slot.startTime }} - {{ slot.endTime }}
                     </p>
                     <div class="flex gap-0.5">
                       <button
                         type="button"
-                        class="rounded p-1 text-navy-400 transition hover:bg-navy-50
-                          hover:text-navy-700"
+                        class="rounded p-1 text-pine-400 transition hover:bg-pine-50
+                          hover:text-pine-700"
                         (click)="openForm(slot)"
                         aria-label="Editar bloque"
                       >
@@ -80,7 +80,7 @@ import { Spinner } from '../../shared/ui/spinner';
                       </button>
                       <button
                         type="button"
-                        class="rounded p-1 text-navy-400 transition hover:bg-blush-100
+                        class="rounded p-1 text-pine-400 transition hover:bg-blush-100
                           hover:text-blush-600"
                         [disabled]="acting()"
                         (click)="remove(slot)"
@@ -90,13 +90,13 @@ import { Spinner } from '../../shared/ui/spinner';
                       </button>
                     </div>
                   </div>
-                  <p class="mt-0.5 text-sm font-semibold leading-snug text-navy-900">
+                  <p class="mt-0.5 text-sm font-semibold leading-snug text-pine-900">
                     {{ slot.courseName }}
                   </p>
-                  <p class="mt-0.5 text-xs text-navy-400">{{ slot.teacherName }}</p>
+                  <p class="mt-0.5 text-xs text-pine-400">{{ slot.teacherName }}</p>
                 </article>
               } @empty {
-                <p class="px-1 py-6 text-center text-xs text-navy-300">Sin bloques</p>
+                <p class="px-1 py-6 text-center text-xs text-pine-300">Sin bloques</p>
               }
             </div>
           </section>
@@ -156,7 +156,7 @@ import { Spinner } from '../../shared/ui/spinner';
             </div>
           </div>
 
-          <p class="rounded-xl bg-navy-50 px-4 py-3 text-xs text-navy-500">
+          <p class="rounded-xl bg-pine-50 px-4 py-3 text-xs text-pine-500">
             El sistema valida que ni el salon ni el docente tengan otra clase en ese horario.
           </p>
         </div>

@@ -3,12 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'muted';
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-navy-50 text-navy-600',
+  neutral: 'bg-pine-50 text-pine-600',
   success: 'bg-mint-100 text-mint-600',
   warning: 'bg-sun-100 text-sun-700',
   danger: 'bg-blush-100 text-blush-700',
-  info: 'bg-steel-100 text-steel-700',
-  muted: 'bg-navy-50 text-navy-400',
+  info: 'bg-clay-100 text-clay-700',
+  muted: 'bg-pine-50 text-pine-400',
 };
 
 @Component({

@@ -73,8 +73,8 @@ import { PageHeader } from '../../shared/ui/page-header';
             <app-icon name="check-circle" [size]="22" />
           </span>
           <div>
-            <h2 class="text-base font-semibold text-navy-900">Promocion ejecutada</h2>
-            <p class="mt-1 text-sm text-navy-600">
+            <h2 class="text-base font-semibold text-pine-900">Promocion ejecutada</h2>
+            <p class="mt-1 text-sm text-pine-600">
               {{ summary.sourceSectionName }} → {{ summary.targetSectionName }} ·
               <strong>{{ summary.promotedCount }}</strong> promovidos y
               <strong>{{ summary.retainedCount }}</strong> repitentes.
@@ -94,16 +94,16 @@ import { PageHeader } from '../../shared/ui/page-header';
     @if (preview(); as data) {
       <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section class="card overflow-hidden">
-          <header class="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+          <header class="flex items-center justify-between border-b border-pine-100 px-5 py-4">
             <div>
-              <h2 class="text-base font-semibold text-navy-900">
+              <h2 class="text-base font-semibold text-pine-900">
                 Alumnos de {{ data.sourceSection.displayName }}
               </h2>
-              <p class="mt-0.5 text-xs text-navy-400">
+              <p class="mt-0.5 text-xs text-pine-400">
                 Marca solo a los alumnos que repiten el grado
               </p>
             </div>
-            <span class="chip bg-navy-50 text-navy-500">
+            <span class="chip bg-pine-50 text-pine-500">
               {{ data.candidates.length }} alumnos
             </span>
           </header>
@@ -129,14 +129,14 @@ import { PageHeader } from '../../shared/ui/page-header';
                           [checked]="retained().includes(candidate.studentId)"
                           (change)="toggleRetained(candidate.studentId)"
                         />
-                        <span class="text-xs text-navy-400">
+                        <span class="text-xs text-pine-400">
                           {{ retained().includes(candidate.studentId) ? 'Repite' : 'Promueve' }}
                         </span>
                       </label>
                     </td>
                     <td class="whitespace-nowrap">
-                      <p class="font-medium text-navy-800">{{ candidate.fullName }}</p>
-                      <p class="text-xs text-navy-400">{{ candidate.studentCode }}</p>
+                      <p class="font-medium text-pine-800">{{ candidate.fullName }}</p>
+                      <p class="text-xs text-pine-400">{{ candidate.studentCode }}</p>
                     </td>
                     <td class="text-sm">
                       {{ candidate.attendanceRate !== undefined ? candidate.attendanceRate + '%' : '-' }}
@@ -163,7 +163,7 @@ import { PageHeader } from '../../shared/ui/page-header';
               }
             </select>
             @if (data.suggestedTargetSections.length) {
-              <p class="mt-1.5 text-xs text-navy-400">
+              <p class="mt-1.5 text-xs text-pine-400">
                 Sugerido: {{ data.suggestedTargetSections[0].displayName }}
               </p>
             }
@@ -186,15 +186,15 @@ import { PageHeader } from '../../shared/ui/page-header';
             <textarea id="notes" rows="2" class="field-control" [(ngModel)]="notes"></textarea>
           </div>
 
-          <div class="rounded-xl bg-navy-50 px-4 py-3 text-sm">
+          <div class="rounded-xl bg-pine-50 px-4 py-3 text-sm">
             <p class="flex justify-between">
-              <span class="text-navy-500">Promueven</span>
-              <strong class="text-navy-900">
+              <span class="text-pine-500">Promueven</span>
+              <strong class="text-pine-900">
                 {{ data.candidates.length - retained().length }}
               </strong>
             </p>
             <p class="mt-1 flex justify-between">
-              <span class="text-navy-500">Repiten</span>
+              <span class="text-pine-500">Repiten</span>
               <strong class="text-blush-700">{{ retained().length }}</strong>
             </p>
           </div>

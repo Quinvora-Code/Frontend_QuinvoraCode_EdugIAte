@@ -13,26 +13,27 @@ import { Icon } from '../../shared/ui/icon';
   template: `
     <div class="grid min-h-dvh lg:grid-cols-2">
       <section
-        class="relative hidden flex-col justify-between overflow-hidden bg-navy-900 p-12 text-white
+        class="relative hidden flex-col justify-between overflow-hidden bg-pine-900 p-12 text-white
           lg:flex"
       >
         <div
-          class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-navy-700/50 blur-3xl"
+          class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-pine-700/50 blur-3xl"
         ></div>
         <div
-          class="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-navy-800/60 blur-3xl"
+          class="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-pine-800/60 blur-3xl"
         ></div>
 
         <div class="relative flex items-center gap-3">
-          <span
-            class="grid h-12 w-12 place-items-center rounded-xl bg-white/10 font-display text-lg
-              font-bold text-sun-300"
-          >
-            CX
-          </span>
+          <img
+            src="logo.png"
+            alt=""
+            width="48"
+            height="48"
+            class="h-12 w-12 shrink-0 object-contain"
+          />
           <div>
             <p class="font-display text-xl font-bold leading-tight">I.E CMCR</p>
-            <p class="text-xs text-navy-200">Carlos Manuel Cox Rose</p>
+            <p class="text-xs text-pine-200">Carlos Manuel Cox Rose</p>
           </div>
         </div>
 
@@ -40,13 +41,13 @@ import { Icon } from '../../shared/ui/icon';
           <h2 class="font-display text-4xl font-bold leading-tight text-white">
             Portal academico de secundaria
           </h2>
-          <p class="mt-4 text-sm leading-relaxed text-navy-200">
+          <p class="mt-4 text-sm leading-relaxed text-pine-200">
             Consulta horarios, trabajos, asistencias y anuncios en un solo lugar. Docentes,
             secretaria y direccion gestionan el anio escolar desde el mismo portal.
           </p>
         </div>
 
-        <ul class="relative space-y-3 text-sm text-navy-200">
+        <ul class="relative space-y-3 text-sm text-pine-200">
           <li class="flex items-center gap-2.5">
             <app-icon name="check-circle" [size]="18" />
             Horarios y cursos siempre actualizados
@@ -65,20 +66,21 @@ import { Icon } from '../../shared/ui/icon';
       <section class="flex items-center justify-center bg-canvas px-5 py-12 sm:px-10">
         <div class="enter-fade w-full max-w-sm">
           <div class="mb-8 flex items-center gap-3 lg:hidden">
-            <span
-              class="grid h-11 w-11 place-items-center rounded-xl bg-navy-800 font-display text-base
-                font-bold text-sun-300"
-            >
-              CX
-            </span>
+            <img
+              src="logo.png"
+              alt=""
+              width="44"
+              height="44"
+              class="h-11 w-11 shrink-0 object-contain"
+            />
             <div>
-              <p class="font-display text-lg font-bold leading-tight text-navy-900">I.E CMCR</p>
-              <p class="text-[11px] text-navy-400">Carlos Manuel Cox Rose</p>
+              <p class="font-display text-lg font-bold leading-tight text-pine-900">I.E CMCR</p>
+              <p class="text-[11px] text-pine-400">Carlos Manuel Cox Rose</p>
             </div>
           </div>
 
-          <h1 class="text-2xl font-semibold tracking-tight text-navy-900">Iniciar sesion</h1>
-          <p class="mt-1.5 text-sm text-navy-400">
+          <h1 class="text-2xl font-semibold tracking-tight text-pine-900">Iniciar sesion</h1>
+          <p class="mt-1.5 text-sm text-pine-400">
             Ingresa con el usuario que te entrego la institucion.
           </p>
 
@@ -146,7 +148,7 @@ import { Icon } from '../../shared/ui/icon';
             </button>
           </form>
 
-          <p class="mt-8 text-center text-xs text-navy-300">
+          <p class="mt-8 text-center text-xs text-pine-300">
             Si olvidaste tu contrasenia, comunicate con secretaria o direccion.
           </p>
         </div>

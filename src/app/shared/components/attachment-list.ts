@@ -13,25 +13,25 @@ import { Icon } from '../ui/icon';
       <ul class="space-y-2">
         @for (item of attachments(); track item.id) {
           <li
-            class="group flex items-center gap-3 rounded-xl border border-navy-100 px-3.5 py-2.5
-              text-sm transition duration-300 hover:border-navy-200 hover:bg-navy-50/50"
+            class="group flex items-center gap-3 rounded-xl border border-pine-100 px-3.5 py-2.5
+              text-sm transition duration-300 hover:border-pine-200 hover:bg-pine-50/50"
             animate.enter="enter-fade"
             animate.leave="leave-collapse"
           >
             <span
-              class="rounded-lg bg-navy-50 p-1.5 text-navy-500 transition-transform duration-300
+              class="rounded-lg bg-pine-50 p-1.5 text-pine-500 transition-transform duration-300
                 group-hover:-rotate-6 group-hover:scale-110"
             >
               <app-icon [name]="item.type === 'LINK' ? 'link' : 'paperclip'" [size]="16" />
             </span>
             <div class="min-w-0 flex-1">
-              <p class="truncate font-medium text-navy-800">
+              <p class="truncate font-medium text-pine-800">
                 {{ item.label || item.file?.originalName || item.url }}
               </p>
               @if (item.file) {
-                <p class="text-xs text-navy-400">{{ sizeOf(item) }}</p>
+                <p class="text-xs text-pine-400">{{ sizeOf(item) }}</p>
               } @else if (item.url) {
-                <p class="truncate text-xs text-navy-400">{{ item.url }}</p>
+                <p class="truncate text-xs text-pine-400">{{ item.url }}</p>
               }
             </div>
             @if (item.type === 'LINK') {
@@ -68,7 +68,7 @@ import { Icon } from '../ui/icon';
         }
       </ul>
     } @else {
-      <p class="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-300">
+      <p class="rounded-xl border border-dashed border-pine-200 px-4 py-6 text-center text-sm text-pine-300">
         {{ emptyLabel() }}
       </p>
     }

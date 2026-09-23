@@ -30,21 +30,21 @@ import { Spinner } from '../../shared/ui/spinner';
     } @else if (data(); as attendance) {
       <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="card card-pad">
-          <p class="text-sm text-navy-400">Asistencia</p>
-          <p class="mt-1 text-3xl font-bold text-navy-900">
+          <p class="text-sm text-pine-400">Asistencia</p>
+          <p class="mt-1 text-3xl font-bold text-pine-900">
             {{ attendance.summary.attendanceRate }}%
           </p>
         </div>
         <div class="card card-pad">
-          <p class="text-sm text-navy-400">Presentes</p>
+          <p class="text-sm text-pine-400">Presentes</p>
           <p class="mt-1 text-3xl font-bold text-mint-600">{{ attendance.summary.present }}</p>
         </div>
         <div class="card card-pad">
-          <p class="text-sm text-navy-400">Tardanzas</p>
+          <p class="text-sm text-pine-400">Tardanzas</p>
           <p class="mt-1 text-3xl font-bold text-sun-700">{{ attendance.summary.late }}</p>
         </div>
         <div class="card card-pad">
-          <p class="text-sm text-navy-400">Faltas</p>
+          <p class="text-sm text-pine-400">Faltas</p>
           <p class="mt-1 text-3xl font-bold text-blush-700">{{ attendance.summary.absent }}</p>
         </div>
       </div>
@@ -65,7 +65,7 @@ import { Spinner } from '../../shared/ui/spinner';
               <tbody>
                 @for (record of attendance.records; track record.recordId) {
                   <tr>
-                    <td class="whitespace-nowrap font-medium text-navy-800">
+                    <td class="whitespace-nowrap font-medium text-pine-800">
                       {{ record.sessionDate | date: 'dd/MM/yyyy' }}
                     </td>
                     <td class="whitespace-nowrap">{{ record.startTime }}</td>
@@ -76,7 +76,7 @@ import { Spinner } from '../../shared/ui/spinner';
                         [tone]="statusOf(record.status).tone"
                       />
                     </td>
-                    <td class="text-navy-400">
+                    <td class="text-pine-400">
                       @if (record.minutesLate) {
                         {{ record.minutesLate }} min tarde
                       } @else {

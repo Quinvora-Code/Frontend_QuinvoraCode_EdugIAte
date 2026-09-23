@@ -73,16 +73,16 @@ import { Spinner } from '../../shared/ui/spinner';
             <tbody>
               @for (teacher of page().content; track teacher.id) {
                 <tr>
-                  <td class="font-mono text-xs font-semibold text-navy-500">
+                  <td class="font-mono text-xs font-semibold text-pine-500">
                     {{ teacher.teacherCode }}
                   </td>
                   <td class="whitespace-nowrap">
-                    <p class="font-medium text-navy-800">{{ teacher.person.listingName }}</p>
-                    <p class="text-xs text-navy-400">{{ teacher.person.documentNumber }}</p>
+                    <p class="font-medium text-pine-800">{{ teacher.person.listingName }}</p>
+                    <p class="text-xs text-pine-400">{{ teacher.person.documentNumber }}</p>
                   </td>
                   <td class="text-sm">{{ teacher.specialty || '-' }}</td>
                   <td class="text-sm">{{ teacher.assignedCourses }}</td>
-                  <td class="text-sm text-navy-500">{{ teacher.username || '-' }}</td>
+                  <td class="text-sm text-pine-500">{{ teacher.username || '-' }}</td>
                   <td>
                     <app-status-badge
                       [label]="statusOf(teacher).label"
@@ -101,11 +101,11 @@ import { Spinner } from '../../shared/ui/spinner';
                       </button>
                       <button
                         type="button"
-                        class="rounded-lg p-1.5 transition"
+                        class="btn-icon"
                         [class]="
                           teacher.status === 'ACTIVE'
-                            ? 'text-blush-600 hover:bg-blush-100'
-                            : 'text-mint-600 hover:bg-mint-100'
+                            ? 'btn-icon-danger'
+                            : 'btn-icon-success'
                         "
                         [disabled]="acting()"
                         (click)="toggle(teacher)"
@@ -150,7 +150,7 @@ import { Spinner } from '../../shared/ui/spinner';
         <form [formGroup]="form" class="space-y-6">
           <app-person-fields [group]="personGroup" />
 
-          <div class="border-t border-navy-100 pt-5">
+          <div class="border-t border-pine-100 pt-5">
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
                 <label class="field-label" for="specialty">Especialidad</label>
@@ -162,10 +162,10 @@ import { Spinner } from '../../shared/ui/spinner';
               </div>
             </div>
             @if (!editing()) {
-              <label class="mt-4 flex items-center gap-3 text-sm font-medium text-navy-700">
+              <label class="mt-4 flex items-center gap-3 text-sm font-medium text-pine-700">
                 <input
                   type="checkbox"
-                  class="h-4 w-4 accent-navy-700"
+                  class="h-4 w-4 accent-pine-700"
                   formControlName="createCredentials"
                 />
                 Generar usuario y contrasenia inicial

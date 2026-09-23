@@ -19,7 +19,7 @@ import { AnnouncementsPanel } from './announcements-panel';
 import { StatCard } from './stat-card';
 
 const SLOT_TONES = [
-  'bg-lilac-200 text-lilac-700',
+  'bg-clay-200 text-clay-700',
   'bg-lime-200 text-lime-700',
   'bg-blush-100 text-blush-700',
 ];
@@ -44,12 +44,12 @@ const SLOT_TONES = [
     } @else if (data(); as dashboard) {
       <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-navy-900">Dashboard</h1>
-          <p class="mt-1 text-sm text-navy-400">
+          <h1 class="text-2xl font-semibold tracking-tight text-pine-900">Dashboard</h1>
+          <p class="mt-1 text-sm text-pine-400">
             {{ dashboard.sectionName }} · Anio academico {{ dashboard.academicYear }}
           </p>
         </div>
-        <p class="text-sm font-medium text-navy-500">{{ today | date: 'EEEE, d MMM y' }}</p>
+        <p class="text-sm font-medium text-pine-500">{{ today | date: 'EEEE, d MMM y' }}</p>
       </header>
 
       <div class="stagger mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -72,7 +72,7 @@ const SLOT_TONES = [
         />
         <app-stat-card
           label="Aprobados"
-          toneName="steel"
+          toneName="sage"
           icon="star"
           [value]="dashboard.approvedCount"
           [pad]="2"
@@ -80,7 +80,7 @@ const SLOT_TONES = [
         />
         <app-stat-card
           label="Mi promedio"
-          toneName="lilac"
+          toneName="clay"
           icon="activity"
           [value]="dashboard.averageScore"
           [decimals]="1"
@@ -141,8 +141,8 @@ const SLOT_TONES = [
         <div class="space-y-5">
           <section class="card card-pad">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-base font-semibold text-navy-900">Clases de hoy</h2>
-              <a routerLink="/alumno/horario" class="text-xs font-medium text-navy-500 hover:text-navy-800">
+              <h2 class="text-base font-semibold text-pine-900">Clases de hoy</h2>
+              <a routerLink="/alumno/horario" class="text-xs font-medium text-pine-500 hover:text-pine-800">
                 Ver horario
               </a>
             </div>
@@ -177,15 +177,15 @@ const SLOT_TONES = [
           <section class="card card-pad">
             <div class="flex items-center justify-between">
               <div>
-                <h2 class="text-base font-semibold text-navy-900">Avance de entregas</h2>
-                <p class="mt-0.5 text-xs text-navy-400">
+                <h2 class="text-base font-semibold text-pine-900">Avance de entregas</h2>
+                <p class="mt-0.5 text-xs text-pine-400">
                   {{ dashboard.submittedAssignments }} de {{ dashboard.totalAssignments }} trabajos entregados
                 </p>
               </div>
-              <p class="text-2xl font-bold text-navy-900">{{ fmt(dashboard.completionRate) }}%</p>
+              <p class="text-2xl font-bold text-pine-900">{{ fmt(dashboard.completionRate) }}%</p>
             </div>
-            <div class="meter mt-4 bg-navy-50">
-              <div class="meter-fill bg-navy-600" [style.width.%]="dashboard.completionRate"></div>
+            <div class="meter mt-4 bg-pine-50">
+              <div class="meter-fill bg-pine-600" [style.width.%]="dashboard.completionRate"></div>
             </div>
             @if (dashboard.missingAssignments) {
               <p class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blush-700">
@@ -201,8 +201,8 @@ const SLOT_TONES = [
 
           <section class="card">
             <header class="flex items-center justify-between px-5 py-4">
-              <h2 class="text-base font-semibold text-navy-900">Proximas entregas</h2>
-              <a routerLink="/alumno/trabajos" class="text-xs font-medium text-navy-500 hover:text-navy-800">
+              <h2 class="text-base font-semibold text-pine-900">Proximas entregas</h2>
+              <a routerLink="/alumno/trabajos" class="text-xs font-medium text-pine-500 hover:text-pine-800">
                 Ver todo
               </a>
             </header>
@@ -210,7 +210,7 @@ const SLOT_TONES = [
               @for (item of dashboard.upcomingAssignments; track item.id) {
                 <a
                   [routerLink]="['/alumno/trabajos', item.id]"
-                  class="group flex items-start gap-3 border-t border-navy-50 py-3 first:border-t-0"
+                  class="group flex items-start gap-3 border-t border-pine-50 py-3 first:border-t-0"
                 >
                   <span
                     class="mt-0.5 rounded-lg bg-sun-100 p-1.5 text-sun-700 transition-transform
@@ -219,16 +219,16 @@ const SLOT_TONES = [
                     <app-icon name="check-square" [size]="16" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium text-navy-800 group-hover:text-navy-950">
+                    <span class="block truncate text-sm font-medium text-pine-800 group-hover:text-pine-950">
                       {{ item.title }}
                     </span>
-                    <span class="mt-0.5 block text-xs text-navy-400">
+                    <span class="mt-0.5 block text-xs text-pine-400">
                       {{ item.courseName }} · vence {{ item.dueDate | date: 'd MMM, h:mm a' }}
                     </span>
                   </span>
                 </a>
               } @empty {
-                <p class="border-t border-navy-50 py-8 text-center text-sm text-navy-300">
+                <p class="border-t border-pine-50 py-8 text-center text-sm text-pine-300">
                   Sin entregas proximas
                 </p>
               }
