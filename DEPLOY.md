@@ -19,14 +19,16 @@ En el panel de Render: **New > Static Site**.
 
 | Variable | Valor |
 |---|---|
-| `API_URL` | `https://<servicio-api>.onrender.com/api` |
+| `API_URL` | `https://iecmcr.onrender.com/api` |
 
 `npm run build:render` ejecuta `scripts/apply-api-url.mjs`, que escribe ese valor en
 `src/environments/environment.prod.ts` antes de compilar. Asi la URL del API vive en Render y no en el
 repositorio; si el API cambia de dominio basta con editar la variable y volver a desplegar.
 
-Si `API_URL` no esta definida, el build usa el valor del archivo (`/api`), util solo cuando el API se
-sirve bajo el mismo dominio.
+**El build falla si `API_URL` no esta definida.** Es intencional: sin esa variable el portal se
+compila apuntando a `/api` del propio dominio, la regla de rewrite responde `index.html` a cada
+peticion y el login falla con un error confuso en consola. Si algun dia el API se sirve bajo el mismo
+dominio que el portal, hay que pedirlo de forma explicita con `API_URL=same-origin`.
 
 ## 3. Redireccion para rutas del router
 

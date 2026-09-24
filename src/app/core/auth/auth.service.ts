@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AuthenticatedUser,
@@ -11,6 +11,9 @@ import {
 } from '../models/auth.models';
 import { MessageResponse } from '../models/api.models';
 import { SessionStore } from './session.store';
+
+const UNEXPECTED_RESPONSE =
+  'El servidor no devolvio una sesion valida. Revisa que el portal apunte al API correcto.';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -22,19 +25,25 @@ export class AuthService {
   login(request: LoginRequest): Observable<TokenResponse> {
     return this.http
       .post<TokenResponse>(`${this.baseUrl}/login`, request)
-      .pipe(tap((response) => this.session.save(response)));
+      .pipe(map((response) => this.store(response)));
   }
 
   refresh(refreshToken: string): Observable<TokenResponse> {
     return this.http
       .post<TokenResponse>(`${this.baseUrl}/refresh`, { refreshToken })
-      .pipe(tap((response) => this.session.save(response)));
+      .pipe(map((response) => this.store(response)));
   }
 
   me(): Observable<AuthenticatedUser> {
-    return this.http
-      .get<AuthenticatedUser>(`${this.baseUrl}/me`)
-      .pipe(tap((user) => this.session.updateUser(user)));
+    return this.http.get<AuthenticatedUser>(`${this.baseUrl}/me`).pipe(
+      map((user) => {
+        if (!user?.role) {
+          throw new Error(UNEXPECTED_RESPONSE);
+        }
+        this.session.updateUser(user);
+        return user;
+      }),
+    );
   }
 
   changePassword(request: ChangePasswordRequest): Observable<MessageResponse> {
@@ -49,6 +58,14 @@ export class AuthService {
       });
     }
     this.endSession();
+  }
+
+  private store(response: TokenResponse): TokenResponse {
+    if (!response?.accessToken || !response?.user) {
+      throw new Error(UNEXPECTED_RESPONSE);
+    }
+    this.session.save(response);
+    return response;
   }
 
   endSession(redirectTo: string = '/login'): void {

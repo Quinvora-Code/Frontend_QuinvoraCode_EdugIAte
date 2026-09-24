@@ -16,8 +16,16 @@ export const extractApiError = (error: unknown): ApiErrorResponse | null => {
   return null;
 };
 
-export const errorMessageOf = (error: unknown, fallback = 'Ocurrio un error inesperado'): string =>
-  extractApiError(error)?.message ?? fallback;
+export const errorMessageOf = (error: unknown, fallback = 'Ocurrio un error inesperado'): string => {
+  const apiError = extractApiError(error);
+  if (apiError) {
+    return apiError.message;
+  }
+  if (error instanceof Error && !(error instanceof HttpErrorResponse) && error.message) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const toast = inject(ToastService);
