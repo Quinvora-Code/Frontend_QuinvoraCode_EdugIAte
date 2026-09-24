@@ -90,7 +90,7 @@ export const ACADEMIC_YEAR_STATUS: Record<AcademicYearStatus, LabelTone> = {
 };
 
 export const SHIFT_LABELS: Record<Shift, string> = {
-  MANANA: 'Manana',
+  MANANA: 'Mañana',
   TARDE: 'Tarde',
   NOCHE: 'Noche',
 };

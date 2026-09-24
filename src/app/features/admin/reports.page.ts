@@ -87,7 +87,7 @@ const PASSING_SCORE = 11;
         <app-empty-state
           icon="bar-chart"
           title="Sin salones disponibles"
-          [description]="isTeacher() ? 'Aun no tienes cursos asignados en el anio vigente.' : 'No hay salones activos en el anio vigente.'"
+          [description]="isTeacher() ? 'Aun no tienes cursos asignados en el año vigente.' : 'No hay salones activos en el año vigente.'"
         />
       </section>
     } @else if (loading()) {

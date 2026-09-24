@@ -38,7 +38,7 @@ const YEAR_STATUS: Record<string, string> = {
         <div>
           <h1 class="text-2xl font-semibold tracking-tight text-pine-900">Dashboard</h1>
           <p class="mt-1 text-sm text-pine-400">
-            Anio academico {{ dashboard.academicYear }} ·
+            Año academico {{ dashboard.academicYear }} ·
             <span class="font-medium">{{ yearStatus(dashboard.academicYearStatus) }}</span> ·
             {{ dashboard.enrollments }} matriculas en {{ dashboard.sections }} salones
           </p>
@@ -122,7 +122,7 @@ const YEAR_STATUS: Record<string, string> = {
       <div class="stagger mb-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <app-chart-card
           title="Asistencia por grado"
-          subtitle="Acumulado del anio"
+          subtitle="Acumulado del año"
           [table]="gradeAttendanceTable()"
           [empty]="!dashboard.attendanceByGrade.length"
         >
@@ -140,7 +140,7 @@ const YEAR_STATUS: Record<string, string> = {
 
         <app-chart-card
           title="Distribucion de calificaciones"
-          subtitle="Todas las entregas calificadas del anio"
+          subtitle="Todas las entregas calificadas del año"
           [table]="bandsTable()"
           [empty]="!bandsTotal()"
         >

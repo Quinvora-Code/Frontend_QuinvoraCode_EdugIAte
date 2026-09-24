@@ -11,7 +11,7 @@ import { Spinner } from '../../shared/ui/spinner';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PageHeader, Icon, Spinner, EmptyState],
   template: `
-    <app-page-header title="Mis cursos" subtitle="Cursos asignados a tu salon este anio" />
+    <app-page-header title="Mis cursos" subtitle="Cursos asignados a tu salon este año" />
 
     @if (loading()) {
       <div class="flex justify-center py-20"><app-spinner label="Cargando cursos" /></div>

@@ -18,7 +18,7 @@ interface SectionGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PageHeader, Icon, Spinner, EmptyState, RouterLink],
   template: `
-    <app-page-header title="Mis cursos" subtitle="Cursos y salones a tu cargo este anio" />
+    <app-page-header title="Mis cursos" subtitle="Cursos y salones a tu cargo este año" />
 
     @if (loading()) {
       <div class="flex justify-center py-20"><app-spinner label="Cargando cursos" /></div>
@@ -72,7 +72,7 @@ interface SectionGroup {
         <app-empty-state
           icon="book"
           title="Sin cursos asignados"
-          description="Secretaria aun no te asigna cursos para este anio academico."
+          description="Secretaria aun no te asigna cursos para este año academico."
         />
       </div>
     }

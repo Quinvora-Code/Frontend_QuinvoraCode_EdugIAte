@@ -25,7 +25,7 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PageHeader, Modal, Icon, Spinner, EmptyState, FormsModule],
   template: `
-    <app-page-header title="Salones" subtitle="Grados y secciones por anio academico">
+    <app-page-header title="Salones" subtitle="Grados y secciones por año academico">
       <select class="field-control w-auto min-w-40" [(ngModel)]="selectedYear" (ngModelChange)="load()">
         @for (year of years(); track year.id) {
           <option [ngValue]="year.id">{{ year.year }}</option>
@@ -110,7 +110,7 @@ const SHIFTS: Shift[] = ['MANANA', 'TARDE', 'NOCHE'];
         <app-empty-state
           icon="grid"
           title="Sin salones"
-          description="Crea los salones de este anio academico."
+          description="Crea los salones de este año academico."
         />
       </div>
     }

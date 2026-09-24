@@ -149,7 +149,7 @@ import { Icon } from '../shared/ui/icon';
                 (click)="closeMenus()"
               >
                 <app-icon name="lock" [size]="18" />
-                Cambiar contrasenia
+                Cambiar contraseña
               </a>
               <button
                 type="button"
@@ -218,7 +218,7 @@ export class Header {
     this.closeMenus();
     const confirmed = await this.alerts.confirm({
       title: 'Cerrar sesion',
-      text: 'Tendras que volver a ingresar tu usuario y contrasenia.',
+      text: 'Tendras que volver a ingresar tu usuario y contraseña.',
       confirmText: 'Si, salir',
       tone: 'danger',
     });

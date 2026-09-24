@@ -36,7 +36,7 @@ const ROLE_LABELS: Record<RoleCode, string> = {
   template: `
     <app-page-header
       title="Usuarios y credenciales"
-      subtitle="Accesos, roles y restablecimiento de contrasenias"
+      subtitle="Accesos, roles y restablecimiento de contraseñas"
     >
       <input
         type="search"
@@ -111,7 +111,7 @@ const ROLE_LABELS: Record<RoleCode, string> = {
                         type="button"
                         class="btn-icon"
                         (click)="openReset(user)"
-                        aria-label="Restablecer contrasenia"
+                        aria-label="Restablecer contraseña"
                       >
                         <app-icon name="key" [size]="16" />
                       </button>
@@ -200,13 +200,13 @@ const ROLE_LABELS: Record<RoleCode, string> = {
 
     @if (resetting(); as target) {
       <app-modal
-        title="Restablecer contrasenia"
+        title="Restablecer contraseña"
         [subtitle]="target.username"
         (closed)="resetting.set(null)"
       >
         <div class="space-y-4">
           <div>
-            <label class="field-label" for="newPassword">Nueva contrasenia</label>
+            <label class="field-label" for="newPassword">Nueva contraseña</label>
             <input
               id="newPassword"
               type="text"

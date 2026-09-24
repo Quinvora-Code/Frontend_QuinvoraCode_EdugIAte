@@ -21,14 +21,14 @@ import { Spinner } from '../../shared/ui/spinner';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PageHeader, StatusBadge, Modal, Icon, Spinner, EmptyState, FormsModule, DatePipe],
   template: `
-    <app-page-header title="Anios academicos" subtitle="Periodos y estado del anio escolar">
+    <app-page-header title="Años academicos" subtitle="Periodos y estado del año escolar">
       <button
         type="button"
         class="btn btn-primary"
         (click)="openYearForm()"
       >
         <app-icon name="plus" [size]="16" />
-        Nuevo anio
+        Nuevo año
       </button>
     </app-page-header>
 
@@ -85,7 +85,7 @@ import { Spinner } from '../../shared/ui/spinner';
                     [disabled]="acting()"
                     (click)="close(year)"
                   >
-                    Cerrar anio
+                    Cerrar año
                   </button>
                 }
               </div>
@@ -130,7 +130,7 @@ import { Spinner } from '../../shared/ui/spinner';
                 </div>
               } @else {
                 <p class="py-6 text-center text-sm text-pine-300">
-                  Este anio aun no tiene periodos configurados
+                  Este año aun no tiene periodos configurados
                 </p>
               }
             </div>
@@ -141,20 +141,20 @@ import { Spinner } from '../../shared/ui/spinner';
       <div class="card">
         <app-empty-state
           icon="calendar"
-          title="Sin anios academicos"
-          description="Registra el primer anio escolar para comenzar."
+          title="Sin años academicos"
+          description="Registra el primer año escolar para comenzar."
         />
       </div>
     }
 
     @if (yearFormOpen()) {
       <app-modal
-        [title]="editingYear() ? 'Editar anio academico' : 'Nuevo anio academico'"
+        [title]="editingYear() ? 'Editar año academico' : 'Nuevo año academico'"
         (closed)="yearFormOpen.set(false)"
       >
         <div class="space-y-4">
           <div>
-            <label class="field-label" for="year">Anio</label>
+            <label class="field-label" for="year">Año</label>
             <input id="year" type="number" min="2000" class="field-control" [(ngModel)]="yearDraft.year" />
           </div>
           <div>
@@ -308,7 +308,7 @@ export class AcademicYearsPage implements OnInit {
     const editing = this.editingYear();
     const draft = { ...this.yearDraft };
     if (!draft.name?.trim() || !draft.startDate || !draft.endDate) {
-      await this.alerts.warning('Faltan datos', 'Completa el nombre y las fechas del anio escolar.');
+      await this.alerts.warning('Faltan datos', 'Completa el nombre y las fechas del año escolar.');
       return;
     }
     if (draft.endDate <= draft.startDate) {
@@ -316,11 +316,11 @@ export class AcademicYearsPage implements OnInit {
       return;
     }
     const result = await this.alerts.run({
-      title: editing ? 'Guardar cambios' : 'Registrar anio escolar',
+      title: editing ? 'Guardar cambios' : 'Registrar año escolar',
       text: `${draft.name} (${draft.startDate} al ${draft.endDate}).`,
       confirmText: editing ? 'Si, guardar' : 'Si, registrar',
       action: () => (editing ? this.service.updateYear(editing.id, draft) : this.service.createYear(draft)),
-      successTitle: editing ? 'Anio actualizado' : 'Anio registrado',
+      successTitle: editing ? 'Año actualizado' : 'Año registrado',
       busy: this.saving,
     });
     if (result) {
@@ -367,7 +367,7 @@ export class AcademicYearsPage implements OnInit {
   protected async deletePeriod(periodId: number): Promise<void> {
     const result = await this.alerts.run({
       title: 'Eliminar periodo',
-      text: 'El periodo se eliminara del anio escolar. Esta accion no se puede deshacer.',
+      text: 'El periodo se eliminara del año escolar. Esta accion no se puede deshacer.',
       confirmText: 'Si, eliminar',
       tone: 'danger',
       action: () => this.service.deletePeriod(periodId),
@@ -382,12 +382,12 @@ export class AcademicYearsPage implements OnInit {
   protected async activate(year: AcademicYearResponse): Promise<void> {
     const result = await this.alerts.run({
       title: `Activar ${year.name}`,
-      text: 'Pasara a ser el anio vigente y el anio activo anterior quedara cerrado.',
+      text: 'Pasara a ser el año vigente y el año activo anterior quedara cerrado.',
       confirmText: 'Si, activar',
       tone: 'warning',
       action: () => this.service.activateYear(year.id),
-      successTitle: 'Anio activado',
-      successText: 'El anio anterior quedo cerrado.',
+      successTitle: 'Año activado',
+      successText: 'El año anterior quedo cerrado.',
       busy: this.acting,
     });
     if (result) {
@@ -398,11 +398,11 @@ export class AcademicYearsPage implements OnInit {
   protected async close(year: AcademicYearResponse): Promise<void> {
     const result = await this.alerts.run({
       title: `Cerrar ${year.name}`,
-      text: 'El anio dejara de estar vigente. Esta accion no se puede deshacer.',
+      text: 'El año dejara de estar vigente. Esta accion no se puede deshacer.',
       confirmText: 'Si, cerrar',
       tone: 'danger',
       action: () => this.service.closeYear(year.id),
-      successTitle: 'Anio cerrado',
+      successTitle: 'Año cerrado',
       busy: this.acting,
     });
     if (result) {

@@ -43,7 +43,7 @@ import { Icon } from '../../shared/ui/icon';
           </h2>
           <p class="mt-4 text-sm leading-relaxed text-pine-200">
             Consulta horarios, trabajos, asistencias y anuncios en un solo lugar. Docentes,
-            secretaria y direccion gestionan el anio escolar desde el mismo portal.
+            secretaria y direccion gestionan el año escolar desde el mismo portal.
           </p>
         </div>
 
@@ -102,7 +102,7 @@ import { Icon } from '../../shared/ui/icon';
             </div>
 
             <div>
-              <label class="field-label" for="password">Contrasenia</label>
+              <label class="field-label" for="password">Contraseña</label>
               <div class="relative">
                 <input
                   id="password"
@@ -117,13 +117,13 @@ import { Icon } from '../../shared/ui/icon';
                   type="button"
                   class="btn-icon absolute inset-y-1 right-1 w-9"
                   (click)="showPassword.set(!showPassword())"
-                  [attr.aria-label]="showPassword() ? 'Ocultar contrasenia' : 'Mostrar contrasenia'"
+                  [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                 >
                   <app-icon [name]="showPassword() ? 'lock' : 'eye'" [size]="18" />
                 </button>
               </div>
               @if (invalid('password')) {
-                <span class="field-error">Ingresa tu contrasenia</span>
+                <span class="field-error">Ingresa tu contraseña</span>
               }
             </div>
 
@@ -149,7 +149,7 @@ import { Icon } from '../../shared/ui/icon';
           </form>
 
           <p class="mt-8 text-center text-xs text-pine-300">
-            Si olvidaste tu contrasenia, comunicate con secretaria o direccion.
+            Si olvidaste tu contraseña, comunicate con secretaria o direccion.
           </p>
         </div>
       </section>

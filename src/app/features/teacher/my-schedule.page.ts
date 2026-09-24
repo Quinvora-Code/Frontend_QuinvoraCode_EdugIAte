@@ -12,7 +12,7 @@ import { Spinner } from '../../shared/ui/spinner';
   template: `
     <app-page-header
       title="Mi horario de dictado"
-      [subtitle]="schedule() ? 'Anio academico ' + schedule()!.academicYear : ''"
+      [subtitle]="schedule() ? 'Año academico ' + schedule()!.academicYear : ''"
     />
 
     @if (loading()) {

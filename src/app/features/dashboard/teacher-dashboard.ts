@@ -126,7 +126,7 @@ const truncate = (value: string, length = 24): string =>
       <div class="stagger mb-5 grid gap-5 xl:grid-cols-3">
         <app-chart-card
           title="Asistencia por salon"
-          subtitle="Porcentaje acumulado del anio"
+          subtitle="Porcentaje acumulado del año"
           [table]="sectionsTable()"
           [empty]="!dashboard.sectionAttendance.length"
         >

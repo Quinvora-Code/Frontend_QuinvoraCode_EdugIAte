@@ -12,7 +12,7 @@ import { Spinner } from '../../shared/ui/spinner';
   template: `
     <app-page-header
       title="Mi horario"
-      [subtitle]="schedule() ? schedule()!.sectionName + ' · Anio ' + schedule()!.academicYear : ''"
+      [subtitle]="schedule() ? schedule()!.sectionName + ' · Año ' + schedule()!.academicYear : ''"
     />
 
     @if (loading()) {

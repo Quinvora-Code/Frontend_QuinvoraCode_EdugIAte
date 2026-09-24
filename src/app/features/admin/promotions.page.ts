@@ -39,14 +39,14 @@ import { PageHeader } from '../../shared/ui/page-header';
           </select>
         </div>
         <div>
-          <label class="field-label" for="targetYear">Anio academico destino</label>
+          <label class="field-label" for="targetYear">Año academico destino</label>
           <select
             id="targetYear"
             class="field-control"
             [(ngModel)]="targetYearId"
             (ngModelChange)="onTargetYearChange()"
           >
-            <option [ngValue]="null">Selecciona un anio</option>
+            <option [ngValue]="null">Selecciona un año</option>
             @for (year of years(); track year.id) {
               <option [ngValue]="year.id">{{ year.year }}</option>
             }
@@ -173,7 +173,7 @@ import { PageHeader } from '../../shared/ui/page-header';
             <div>
               <label class="field-label" for="retainedSection">Salon para repitentes</label>
               <select id="retainedSection" class="field-control" [(ngModel)]="retainedSectionId">
-                <option [ngValue]="null">Mismo grado del anio destino</option>
+                <option [ngValue]="null">Mismo grado del año destino</option>
                 @for (section of targetYearSections(); track section.id) {
                   <option [ngValue]="section.id">{{ section.displayName }}</option>
                 }
@@ -214,7 +214,7 @@ import { PageHeader } from '../../shared/ui/page-header';
       <div class="card">
         <app-empty-state
           icon="arrow-up"
-          title="Selecciona el salon y el anio destino"
+          title="Selecciona el salon y el año destino"
           description="Veras la lista de alumnos con su asistencia y promedio para decidir quien promueve."
         />
       </div>

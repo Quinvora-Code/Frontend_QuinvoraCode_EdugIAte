@@ -23,18 +23,18 @@ const matchPasswords = (group: AbstractControl) => {
         <span class="inline-flex rounded-xl bg-pine-50 p-2.5 text-pine-600">
           <app-icon name="lock" [size]="22" />
         </span>
-        <h1 class="mt-4 text-xl font-semibold text-pine-900">Cambiar contrasenia</h1>
+        <h1 class="mt-4 text-xl font-semibold text-pine-900">Cambiar contraseña</h1>
         <p class="mt-1.5 text-sm text-pine-400">
           @if (mustChange()) {
-            Por seguridad debes definir una contrasenia propia antes de continuar.
+            Por seguridad debes definir una contraseña propia antes de continuar.
           } @else {
-            Define una nueva contrasenia para tu cuenta.
+            Define una nueva contraseña para tu cuenta.
           }
         </p>
 
         <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
           <div>
-            <label class="field-label" for="currentPassword">Contrasenia actual</label>
+            <label class="field-label" for="currentPassword">Contraseña actual</label>
             <input
               id="currentPassword"
               type="password"
@@ -44,7 +44,7 @@ const matchPasswords = (group: AbstractControl) => {
             />
           </div>
           <div>
-            <label class="field-label" for="newPassword">Nueva contrasenia</label>
+            <label class="field-label" for="newPassword">Nueva contraseña</label>
             <input
               id="newPassword"
               type="password"
@@ -57,7 +57,7 @@ const matchPasswords = (group: AbstractControl) => {
             }
           </div>
           <div>
-            <label class="field-label" for="confirmPassword">Confirmar contrasenia</label>
+            <label class="field-label" for="confirmPassword">Confirmar contraseña</label>
             <input
               id="confirmPassword"
               type="password"
@@ -66,7 +66,7 @@ const matchPasswords = (group: AbstractControl) => {
               autocomplete="new-password"
             />
             @if (form.errors?.['mismatch'] && form.controls.confirmPassword.touched) {
-              <span class="field-error">Las contrasenias no coinciden</span>
+              <span class="field-error">Las contraseñas no coinciden</span>
             }
           </div>
 
@@ -118,11 +118,11 @@ export class ChangePasswordPage {
 
     void this.alerts
       .run({
-        title: 'Cambiar contrasenia',
+        title: 'Cambiar contraseña',
         text: 'Se cerraran tus sesiones abiertas y deberas ingresar con la nueva clave.',
         confirmText: 'Si, cambiar',
         action: () => this.authService.changePassword(this.form.getRawValue()),
-        successTitle: 'Contrasenia actualizada',
+        successTitle: 'Contraseña actualizada',
         successText: 'Vuelve a iniciar sesion con tu nueva clave.',
         busy: this.loading,
       })

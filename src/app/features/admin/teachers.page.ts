@@ -168,7 +168,7 @@ import { Spinner } from '../../shared/ui/spinner';
                   class="h-4 w-4 accent-pine-700"
                   formControlName="createCredentials"
                 />
-                Generar usuario y contrasenia inicial
+                Generar usuario y contraseña inicial
               </label>
             }
           </div>

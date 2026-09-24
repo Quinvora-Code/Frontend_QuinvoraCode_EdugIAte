@@ -24,7 +24,7 @@ interface DetailItem {
         class="btn btn-secondary"
       >
         <app-icon name="lock" [size]="16" />
-        Cambiar contrasenia
+        Cambiar contraseña
       </a>
     </app-page-header>
 
@@ -110,7 +110,7 @@ export class ProfilePage implements OnInit {
       { label: 'Codigo de alumno', value: student.studentCode },
       { label: 'Documento', value: `${person.documentType} ${person.documentNumber}` },
       { label: 'Salon', value: student.sectionName ?? 'Sin matricula activa' },
-      { label: 'Anio academico', value: student.academicYear ? String(student.academicYear) : '-' },
+      { label: 'Año academico', value: student.academicYear ? String(student.academicYear) : '-' },
       { label: 'Fecha de nacimiento', value: person.birthDate ?? 'No registrada' },
       { label: 'Telefono', value: person.phone ?? 'No registrado' },
       { label: 'Correo', value: person.email ?? 'No registrado' },

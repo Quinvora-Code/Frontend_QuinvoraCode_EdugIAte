@@ -13,7 +13,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/auth/change-password.page').then((m) => m.ChangePasswordPage),
-    title: 'Cambiar contrasenia · I.E CMCR',
+    title: 'Cambiar contraseña · I.E CMCR',
   },
   {
     path: '',
@@ -184,7 +184,7 @@ export const routes: Routes = [
         canActivate: [moduleGuard('ADMIN_ACADEMIC_YEARS')],
         loadComponent: () =>
           import('./features/admin/academic-years.page').then((m) => m.AcademicYearsPage),
-        title: 'Anios academicos · I.E CMCR',
+        title: 'Años academicos · I.E CMCR',
       },
       {
         path: 'admin/config-asistencias',
