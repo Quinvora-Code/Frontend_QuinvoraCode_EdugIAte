@@ -1,9 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AcademicService } from '../../core/api/academic.service';
 import { AnnouncementsService } from '../../core/api/announcements.service';
+import { AssistantFormsService } from '../../core/assistant/assistant-forms.service';
 import { SessionStore } from '../../core/auth/session.store';
 import {
   AnnouncementAudience,
@@ -282,6 +293,8 @@ const PRIORITIES: AnnouncementPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 })
 export class AnnouncementsManagePage implements OnInit {
   private readonly service = inject(AnnouncementsService);
+  private readonly assistantForms = inject(AssistantFormsService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly academic = inject(AcademicService);
   private readonly session = inject(SessionStore);
   private readonly toast = inject(ToastService);
@@ -305,7 +318,46 @@ export class AnnouncementsManagePage implements OnInit {
   protected imageFile: File | null = null;
   protected draft: AnnouncementRequest = this.emptyDraft();
 
+  private soltarAsistente: (() => void) | null = null;
+
   protected readonly isTeacher = computed(() => this.session.role() === 'DOCENTE');
+
+  constructor() {
+    // Mientras el formulario este abierto, Coxi puede redactar directamente en el.
+    effect(() => (this.formOpen() ? this.ofrecerFormularioAlAsistente() : this.quitarFormularioDelAsistente()));
+    inject(DestroyRef).onDestroy(() => this.quitarFormularioDelAsistente());
+  }
+
+  private ofrecerFormularioAlAsistente(): void {
+    this.quitarFormularioDelAsistente();
+    this.soltarAsistente = this.assistantForms.registrar({
+      nombre: this.editing() ? 'Editar anuncio' : 'Nuevo anuncio',
+      descripcion: 'Anuncio del portal del colegio',
+      campos: [
+        { campo: 'title', etiqueta: 'Titulo', tipo: 'texto', ayuda: 'Claro y directo, maximo 160 caracteres' },
+        {
+          campo: 'content',
+          etiqueta: 'Descripcion',
+          tipo: 'texto largo',
+          ayuda: 'Mensaje completo para la audiencia elegida',
+        },
+      ],
+      leer: (campo) => (campo === 'title' ? this.draft.title : this.draft.content) ?? '',
+      escribir: (campo, valor) => {
+        if (campo === 'title') {
+          this.draft.title = valor;
+        } else if (campo === 'content') {
+          this.draft.content = valor;
+        }
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private quitarFormularioDelAsistente(): void {
+    this.soltarAsistente?.();
+    this.soltarAsistente = null;
+  }
 
   protected readonly targetSections = computed<SectionResponse[]>(() => {
     if (!this.isTeacher()) {

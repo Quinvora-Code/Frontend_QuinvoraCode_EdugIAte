@@ -1,5 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal,
+  DestroyRef,
+  effect,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,6 +15,7 @@ import {
   AssignmentType,
 } from '../../core/models/assignment.models';
 import { PageResponse, emptyPage } from '../../core/models/api.models';
+import { AssistantFormsService } from '../../core/assistant/assistant-forms.service';
 import { AlertsService } from '../../core/ui/alerts.service';
 import { fromLocalInput, nowInput, plusDaysInput, toLocalInput } from '../../core/utils/datetime';
 import { StatusBadge } from '../../shared/components/status-badge';
@@ -317,6 +321,7 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
 })
 export class TeacherAssignmentsPage implements OnInit {
   private readonly assignments = inject(AssignmentsService);
+  private readonly assistantForms = inject(AssistantFormsService);
   private readonly academic = inject(AcademicService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly alerts = inject(AlertsService);
@@ -332,6 +337,8 @@ export class TeacherAssignmentsPage implements OnInit {
   protected readonly page = signal<PageResponse<AssignmentResponse>>(emptyPage());
   protected readonly courses = signal<CourseAssignmentResponse[]>([]);
 
+  private soltarAsistente: (() => void) | null = null;
+
   protected courseFilter: number | null = null;
   protected statusFilter: AssignmentStatus | null = null;
 
@@ -346,6 +353,36 @@ export class TeacherAssignmentsPage implements OnInit {
     allowLate: [false],
     latePenaltyPercent: [0],
   });
+
+  constructor() {
+    // Mientras el formulario este abierto, Coxi puede redactar el titulo y las instrucciones.
+    effect(() => (this.formOpen() ? this.ofrecerFormularioAlAsistente() : this.quitarFormularioDelAsistente()));
+    inject(DestroyRef).onDestroy(() => this.quitarFormularioDelAsistente());
+  }
+
+  private ofrecerFormularioAlAsistente(): void {
+    this.quitarFormularioDelAsistente();
+    this.soltarAsistente = this.assistantForms.registrar({
+      nombre: this.editing() ? 'Editar trabajo' : 'Nuevo trabajo',
+      descripcion: 'Trabajo o tarea para un curso',
+      campos: [
+        { campo: 'title', etiqueta: 'Titulo', tipo: 'texto', ayuda: 'Nombre del trabajo' },
+        {
+          campo: 'description',
+          etiqueta: 'Instrucciones',
+          tipo: 'texto largo',
+          ayuda: 'Que debe hacer el alumno, como se evalua y que debe entregar',
+        },
+      ],
+      leer: (campo) => String(this.form.get(campo)?.value ?? ''),
+      escribir: (campo, valor) => this.form.get(campo)?.setValue(valor),
+    });
+  }
+
+  private quitarFormularioDelAsistente(): void {
+    this.soltarAsistente?.();
+    this.soltarAsistente = null;
+  }
 
   ngOnInit(): void {
     this.academic.myCourseAssignments().subscribe({

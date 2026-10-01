@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NotificationsService } from '../core/api/notifications.service';
+import { AssistantWidget } from '../shared/components/assistant/assistant-widget';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, Header, Sidebar],
+  imports: [RouterOutlet, Header, Sidebar, AssistantWidget],
   template: `
     <div class="flex min-h-dvh bg-canvas">
       <div class="hidden lg:block">
@@ -35,6 +36,8 @@ import { Sidebar } from './sidebar';
           <router-outlet />
         </main>
       </div>
+
+      <app-assistant-widget />
     </div>
   `,
 })
