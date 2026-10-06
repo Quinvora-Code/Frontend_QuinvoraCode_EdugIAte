@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal,
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { concat, toArray } from 'rxjs';
 import { AcademicService } from '../../core/api/academic.service';
 import { AssignmentsService } from '../../core/api/assignments.service';
 import { CourseAssignmentResponse } from '../../core/models/academic.models';
@@ -17,7 +18,9 @@ import {
 import { PageResponse, emptyPage } from '../../core/models/api.models';
 import { AssistantFormsService } from '../../core/assistant/assistant-forms.service';
 import { AlertsService } from '../../core/ui/alerts.service';
+import { ToastService } from '../../core/ui/toast.service';
 import { fromLocalInput, nowInput, plusDaysInput, toLocalInput } from '../../core/utils/datetime';
+import { AttachmentList } from '../../shared/components/attachment-list';
 import { StatusBadge } from '../../shared/components/status-badge';
 import { ASSIGNMENT_STATUS } from '../../shared/labels';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -34,6 +37,10 @@ const TYPES: { value: AssignmentType; label: string }[] = [
   { value: 'MIXED', label: 'Mixto' },
 ];
 
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.txt,.csv,.zip,.rar,.7z';
+
 const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
   { value: null, label: 'Todos los estados' },
   { value: 'DRAFT', label: 'Borradores' },
@@ -48,6 +55,7 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
     PageHeader,
     Paginator,
     StatusBadge,
+    AttachmentList,
     Modal,
     Icon,
     Spinner,
@@ -295,6 +303,70 @@ const STATUS_FILTERS: { value: AssignmentStatus | null; label: string }[] = [
               </div>
             }
           </div>
+
+          <div>
+            <p class="field-label">Material del trabajo</p>
+            <p class="mb-2 text-xs text-pine-400">
+              Sube las indicaciones, el examen o la rubrica. Los PDF se pueden ver sin descargarlos.
+            </p>
+
+            @if (editing(); as current) {
+              @if (current.attachments.length) {
+                <div class="mb-3">
+                  <app-attachment-list [attachments]="current.attachments" />
+                </div>
+              }
+            }
+
+            @if (pendingFiles().length) {
+              <ul class="mb-3 space-y-2">
+                @for (file of pendingFiles(); track $index) {
+                  <li
+                    class="flex items-center gap-3 rounded-xl border border-dashed border-pine-200
+                      px-3.5 py-2.5 text-sm"
+                    animate.enter="enter-fade"
+                  >
+                    <span class="rounded-lg bg-pine-50 p-1.5 text-pine-500">
+                      <app-icon name="file-text" [size]="16" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate font-medium text-pine-800">{{ file.name }}</p>
+                      <p class="text-xs text-pine-400">{{ sizeLabel(file.size) }} · se subira al guardar</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn-icon btn-icon-danger"
+                      (click)="removePending($index)"
+                      aria-label="Quitar archivo"
+                    >
+                      <app-icon name="x" [size]="16" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <label
+              class="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2
+                border-dashed border-pine-200 px-4 py-3 text-sm font-medium text-pine-500
+                transition hover:border-pine-400 hover:bg-pine-50"
+              [class.pointer-events-none]="saving()"
+              [class.opacity-60]="saving()"
+            >
+              <span class="transition-transform duration-300 group-hover:-translate-y-0.5">
+                <app-icon name="upload" [size]="18" />
+              </span>
+              Adjuntar PDF u otro documento
+              <input
+                type="file"
+                class="hidden"
+                multiple
+                [accept]="documentAccept"
+                [disabled]="saving()"
+                (change)="queueFiles($event)"
+              />
+            </label>
+          </div>
         </form>
 
         <div modalFooter class="flex gap-2">
@@ -325,8 +397,10 @@ export class TeacherAssignmentsPage implements OnInit {
   private readonly academic = inject(AcademicService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly alerts = inject(AlertsService);
+  private readonly toast = inject(ToastService);
 
   protected readonly types = TYPES;
+  protected readonly documentAccept = DOCUMENT_ACCEPT;
   protected readonly statusFilters = STATUS_FILTERS;
 
   protected readonly loading = signal(true);
@@ -336,6 +410,7 @@ export class TeacherAssignmentsPage implements OnInit {
   protected readonly editing = signal<AssignmentResponse | null>(null);
   protected readonly page = signal<PageResponse<AssignmentResponse>>(emptyPage());
   protected readonly courses = signal<CourseAssignmentResponse[]>([]);
+  protected readonly pendingFiles = signal<File[]>([]);
 
   private soltarAsistente: (() => void) | null = null;
 
@@ -418,6 +493,7 @@ export class TeacherAssignmentsPage implements OnInit {
       allowLate: false,
       latePenaltyPercent: 0,
     });
+    this.pendingFiles.set([]);
     this.formOpen.set(true);
   }
 
@@ -434,7 +510,34 @@ export class TeacherAssignmentsPage implements OnInit {
       allowLate: item.allowLate,
       latePenaltyPercent: item.latePenaltyPercent,
     });
+    this.pendingFiles.set([]);
     this.formOpen.set(true);
+  }
+
+  protected queueFiles(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const selected = Array.from(input.files ?? []);
+    input.value = '';
+    const tooLarge = selected.filter((file) => file.size > MAX_FILE_BYTES);
+    if (tooLarge.length) {
+      void this.alerts.warning(
+        'Archivo muy pesado',
+        `${tooLarge.map((file) => file.name).join(', ')} supera el maximo de 50 MB.`,
+      );
+    }
+    const accepted = selected.filter((file) => file.size <= MAX_FILE_BYTES);
+    this.pendingFiles.update((files) => [...files, ...accepted]);
+  }
+
+  protected removePending(index: number): void {
+    this.pendingFiles.update((files) => files.filter((_, position) => position !== index));
+  }
+
+  protected sizeLabel(bytes: number): string {
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   protected async save(): Promise<void> {
@@ -469,8 +572,28 @@ export class TeacherAssignmentsPage implements OnInit {
       busy: this.saving,
     });
     if (result) {
+      await this.uploadPending(result.id);
       this.formOpen.set(false);
       this.load(this.page().page);
+    }
+  }
+
+  private async uploadPending(assignmentId: number): Promise<void> {
+    const files = this.pendingFiles();
+    if (!files.length) {
+      return;
+    }
+    const uploaded = await this.alerts.task({
+      loadingTitle: files.length === 1 ? 'Subiendo material' : `Subiendo ${files.length} archivos`,
+      loadingText: files.map((file) => file.name).join(', '),
+      action: () => concat(...files.map((file) => this.assignments.addFile(assignmentId, file))).pipe(toArray()),
+      busy: this.saving,
+    });
+    if (uploaded) {
+      this.pendingFiles.set([]);
+      this.toast.success(
+        uploaded.length === 1 ? 'Material adjuntado' : `${uploaded.length} archivos adjuntados`,
+      );
     }
   }
 

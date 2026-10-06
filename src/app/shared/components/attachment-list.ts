@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
-import { AttachmentResponse } from '../../core/models/assignment.models';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { FilesService, previewKindOf } from '../../core/api/files.service';
+import { AttachmentResponse, FileResponse } from '../../core/models/assignment.models';
 import { Icon } from '../ui/icon';
+import { FileViewer } from './file-viewer';
 
 @Component({
   selector: 'app-attachment-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, FileViewer],
   template: `
     @if (attachments().length) {
       <ul class="space-y-2">
@@ -25,11 +25,23 @@ import { Icon } from '../ui/icon';
               <app-icon [name]="item.type === 'LINK' ? 'link' : 'paperclip'" [size]="16" />
             </span>
             <div class="min-w-0 flex-1">
-              <p class="truncate font-medium text-pine-800">
-                {{ item.label || item.file?.originalName || item.url }}
-              </p>
+              @if (item.file && canPreview(item.file)) {
+                <button
+                  type="button"
+                  class="block max-w-full truncate text-left font-medium text-pine-800 hover:underline"
+                  (click)="preview(item)"
+                >
+                  {{ item.label || item.file.originalName }}
+                </button>
+              } @else {
+                <p class="truncate font-medium text-pine-800">
+                  {{ item.label || item.file?.originalName || item.url }}
+                </p>
+              }
               @if (item.file) {
-                <p class="text-xs text-pine-400">{{ sizeOf(item) }}</p>
+                <p class="text-xs text-pine-400">
+                  {{ item.file.extension.toUpperCase() }} · {{ sizeOf(item) }}
+                </p>
               } @else if (item.url) {
                 <p class="truncate text-xs text-pine-400">{{ item.url }}</p>
               }
@@ -45,10 +57,22 @@ import { Icon } from '../ui/icon';
                 <app-icon name="arrow-right" [size]="16" />
               </a>
             } @else {
+              @if (item.file && canPreview(item.file)) {
+                <button
+                  type="button"
+                  class="btn-icon"
+                  (click)="preview(item)"
+                  title="Vista previa"
+                  aria-label="Ver archivo"
+                >
+                  <app-icon name="eye" [size]="16" />
+                </button>
+              }
               <button
                 type="button"
                 class="btn-icon"
                 (click)="download(item)"
+                title="Descargar"
                 aria-label="Descargar archivo"
               >
                 <app-icon name="download" [size]="16" />
@@ -72,6 +96,10 @@ import { Icon } from '../ui/icon';
         {{ emptyLabel() }}
       </p>
     }
+
+    @if (previewing(); as file) {
+      <app-file-viewer [file]="file" (closed)="previewing.set(null)" />
+    }
   `,
 })
 export class AttachmentList {
@@ -81,7 +109,17 @@ export class AttachmentList {
 
   readonly removed = output<AttachmentResponse>();
 
-  private readonly http = inject(HttpClient);
+  private readonly files = inject(FilesService);
+
+  protected readonly previewing = signal<FileResponse | null>(null);
+
+  protected canPreview(file: FileResponse): boolean {
+    return previewKindOf(file) !== 'none';
+  }
+
+  protected preview(item: AttachmentResponse): void {
+    this.previewing.set(item.file ?? null);
+  }
 
   protected sizeOf(item: AttachmentResponse): string {
     const bytes = item.file?.sizeBytes ?? 0;
@@ -95,18 +133,8 @@ export class AttachmentList {
   }
 
   protected download(item: AttachmentResponse): void {
-    if (!item.file) {
-      return;
+    if (item.file) {
+      this.files.download(item.file);
     }
-    this.http
-      .get(`${environment.apiUrl}${item.file.downloadUrl}`, { responseType: 'blob' })
-      .subscribe((blob) => {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = item.file?.originalName ?? 'archivo';
-        anchor.click();
-        URL.revokeObjectURL(url);
-      });
   }
 }
