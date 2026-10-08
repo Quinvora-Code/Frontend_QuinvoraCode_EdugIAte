@@ -23,6 +23,7 @@ import {
   AssistantStatus,
 } from '../../../core/models/assistant.models';
 import { RoleCode } from '../../../core/models/identity.models';
+import { CoxiAnimo, CoxiAvatar } from './coxi-avatar';
 import { renderMarkdown } from './markdown';
 
 interface Burbuja {
@@ -154,6 +155,7 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
 @Component({
   selector: 'app-assistant-widget',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CoxiAvatar],
   styles: [
     `
       @keyframes coxi-entrada {
@@ -232,11 +234,13 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
           <button
             type="button"
             (click)="abrir()"
+            (mouseenter)="despertar()"
+            (focus)="despertar()"
             [class.coxi-halo]="saludo()"
-            class="relative grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-pine-500 to-pine-700 text-2xl text-white shadow-xl transition hover:scale-105 active:scale-95"
+            class="relative grid h-16 w-16 place-items-center rounded-full transition hover:scale-105 active:scale-95"
             aria-label="Abrir el asistente Coxi"
           >
-            🎓
+            <app-coxi-avatar variante="cabeza" [animo]="animoBoton()" class="w-16" />
             @if (pendientes() > 0) {
               <span
                 class="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-sun-400 px-1 text-xs font-bold text-sun-900 ring-2 ring-canvas"
@@ -253,9 +257,9 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
           aria-label="Asistente Coxi"
         >
           <header class="flex items-center gap-3 bg-gradient-to-r from-pine-700 to-pine-500 px-4 py-3 text-white">
-            <div class="grid h-10 w-10 place-items-center rounded-2xl bg-sun-300 text-xl shadow-inner">🎓</div>
+            <app-coxi-avatar variante="cabeza" [animo]="animo()" etiqueta="Coxi" class="-my-1 w-12 shrink-0" />
             <div class="min-w-0 flex-1">
-              <p class="flex items-center gap-2 font-display text-base font-semibold leading-tight">
+              <p class="flex items-center gap-2 text-base font-semibold leading-tight">
                 Coxi
                 <span class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tracking-wide">IA</span>
               </p>
@@ -265,7 +269,7 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
             <button type="button" (click)="expandido.set(!expandido())" class="hidden rounded-xl p-2 transition hover:bg-white/15 sm:block" [title]="expandido() ? 'Reducir' : 'Ampliar'">
               {{ expandido() ? '⤡' : '⤢' }}
             </button>
-            <button type="button" (click)="abierto.set(false)" class="rounded-xl p-2 transition hover:bg-white/15" title="Minimizar">✕</button>
+            <button type="button" (click)="minimizar()" class="rounded-xl p-2 transition hover:bg-white/15" title="Minimizar">✕</button>
           </header>
 
           <p class="flex items-center gap-2 bg-mint-100 px-4 py-2 text-xs text-mint-600">
@@ -276,9 +280,9 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
           <div #lista class="flex-1 space-y-3 overflow-y-auto bg-canvas px-4 py-4">
             @if (mensajes().length === 0) {
               <div class="coxi-mensaje space-y-3 text-center">
-                <div class="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-br from-pine-400 to-pine-600 text-3xl text-white shadow-lg">🎓</div>
+                <app-coxi-avatar variante="cuerpo" [animo]="animo()" class="mx-auto w-32" />
                 <div>
-                  <p class="font-display text-lg font-semibold text-pine-900">¡Hola{{ nombre() }}!</p>
+                  <p class="text-lg font-semibold text-pine-900">¡Hola{{ nombre() }}!</p>
                   <p class="mx-auto max-w-72 text-sm text-pine-600">{{ presentacion() }}</p>
                 </div>
                 <div class="grid gap-2 text-left sm:grid-cols-2">
@@ -304,7 +308,7 @@ const ATAJOS: Record<RoleCode, Atajo[]> = {
                 </div>
               } @else {
                 <div class="coxi-mensaje flex gap-2">
-                  <div class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-pine-100 text-sm">🎓</div>
+                  <app-coxi-avatar variante="cabeza" [vivo]="$last && !!burbuja.enCurso" [animo]="$last ? animo() : 'reposo'" class="mt-0.5 w-8 shrink-0" />
                   <div class="min-w-0 flex-1 space-y-2">
                     @if (burbuja.enCurso && !burbuja.texto) {
                       <div class="inline-flex gap-1 rounded-2xl rounded-tl-sm bg-surface px-4 py-3 shadow-sm ring-1 ring-sage-200">
@@ -436,6 +440,9 @@ export class AssistantWidget implements OnInit, OnDestroy {
 
   private readonly lista = viewChild<ElementRef<HTMLDivElement>>('lista');
   private control: AbortController | null = null;
+  private temporizadorMomento: ReturnType<typeof setTimeout> | null = null;
+  private temporizadorSueno: ReturnType<typeof setTimeout> | null = null;
+  private hablarHasta = 0;
 
   protected readonly panelNormal =
     'bottom-4 right-4 left-4 h-[min(34rem,calc(100dvh-6rem))] sm:left-auto sm:bottom-6 sm:right-6 sm:w-[25rem]';
@@ -453,6 +460,34 @@ export class AssistantWidget implements OnInit, OnDestroy {
   protected readonly profundo = signal(false);
   protected readonly enCurso = signal(false);
   protected readonly entrada = signal('');
+  protected readonly momento = signal<CoxiAnimo | null>(null);
+  protected readonly dormido = signal(false);
+
+  protected readonly animo = computed<CoxiAnimo>(() => {
+    const momento = this.momento();
+    if (momento) {
+      return momento;
+    }
+    const ultimo = this.mensajes().at(-1);
+    if (this.enCurso()) {
+      return ultimo?.texto ? 'hablando' : 'pensando';
+    }
+    if (ultimo?.error) {
+      return 'confundido';
+    }
+    return this.entrada().trim() ? 'atento' : 'reposo';
+  });
+
+  protected readonly animoBoton = computed<CoxiAnimo>(() => {
+    const momento = this.momento();
+    if (momento) {
+      return momento;
+    }
+    if (this.saludo()) {
+      return 'saludo';
+    }
+    return this.dormido() ? 'dormido' : 'reposo';
+  });
 
   protected readonly nombre = computed(() => {
     const completo = this.session.user()?.fullName ?? '';
@@ -511,6 +546,7 @@ export class AssistantWidget implements OnInit, OnDestroy {
         if (estado.disponible) {
           this.cargarPendientes();
           setTimeout(() => this.saludo.set(!sessionStorage.getItem('coxi.saludo')), 1500);
+          this.programarSueno();
         }
       },
       error: () => undefined,
@@ -519,14 +555,33 @@ export class AssistantWidget implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.control?.abort();
+    this.limpiarTemporizadores();
   }
 
   protected abrir(): void {
+    if (!this.abierto()) {
+      this.mostrarMomento('saludo', 2600);
+    }
+    this.dormido.set(false);
     this.abierto.set(true);
     this.saludo.set(false);
     if (this.navegador) {
       sessionStorage.setItem('coxi.saludo', '1');
     }
+  }
+
+  protected minimizar(): void {
+    this.abierto.set(false);
+    this.mostrarMomento('despedida', 1300);
+    this.programarSueno();
+  }
+
+  protected despertar(): void {
+    if (this.dormido()) {
+      this.dormido.set(false);
+      this.mostrarMomento('feliz', 1400);
+    }
+    this.programarSueno();
   }
 
   protected nuevaConversacion(): void {
@@ -649,6 +704,7 @@ export class AssistantWidget implements OnInit, OnDestroy {
   private procesar(evento: AssistantEvent): void {
     switch (evento.t) {
       case 'texto':
+        this.hablarHasta = Math.max(this.hablarHasta, Date.now() + Math.min(2400, 500 + evento.v.length * 14));
         this.actualizarUltimo((burbuja) => {
           const texto = burbuja.texto + evento.v;
           const { html, sugerencias } = renderMarkdown(texto, true);
@@ -682,7 +738,53 @@ export class AssistantWidget implements OnInit, OnDestroy {
           const { html, sugerencias } = renderMarkdown(burbuja.texto);
           return { ...burbuja, html, sugerencias, enCurso: false };
         });
+        if (!this.mensajes().at(-1)?.error) {
+          const resto = this.hablarHasta - Date.now();
+          if (resto > 0) {
+            this.mostrarMomento('hablando', resto, 'feliz');
+          } else {
+            this.mostrarMomento('feliz', 1500);
+          }
+        }
         break;
+    }
+  }
+
+  private mostrarMomento(animo: CoxiAnimo, duracion: number, siguiente?: CoxiAnimo): void {
+    if (this.temporizadorMomento) {
+      clearTimeout(this.temporizadorMomento);
+    }
+    this.momento.set(animo);
+    this.temporizadorMomento = setTimeout(() => {
+      this.temporizadorMomento = null;
+      if (siguiente) {
+        this.mostrarMomento(siguiente, 1500);
+      } else {
+        this.momento.set(null);
+      }
+    }, duracion);
+  }
+
+  private programarSueno(): void {
+    if (!this.navegador) {
+      return;
+    }
+    if (this.temporizadorSueno) {
+      clearTimeout(this.temporizadorSueno);
+    }
+    this.temporizadorSueno = setTimeout(() => {
+      if (!this.abierto()) {
+        this.dormido.set(true);
+      }
+    }, 45000);
+  }
+
+  private limpiarTemporizadores(): void {
+    if (this.temporizadorMomento) {
+      clearTimeout(this.temporizadorMomento);
+    }
+    if (this.temporizadorSueno) {
+      clearTimeout(this.temporizadorSueno);
     }
   }
 
