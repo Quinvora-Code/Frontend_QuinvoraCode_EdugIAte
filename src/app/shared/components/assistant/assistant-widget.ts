@@ -544,7 +544,10 @@ export class AssistantWidget implements OnInit, OnDestroy {
       next: (estado) => {
         this.estado.set(estado);
         if (estado.disponible) {
-          this.cargarPendientes();
+          // Solo quien puede proponer o confirmar acciones puede tener pendientes (los alumnos no)
+          if (estado.puedeProponer || estado.puedeConfirmar) {
+            this.cargarPendientes();
+          }
           setTimeout(() => this.saludo.set(!sessionStorage.getItem('coxi.saludo')), 1500);
           this.programarSueno();
         }
