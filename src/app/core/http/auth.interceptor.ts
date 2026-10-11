@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/comm
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { isTokenExpiring } from '../auth/jwt';
 import { SessionStore } from '../auth/session.store';
 import { TokenRefreshService } from './token-refresh.service';
 
@@ -22,6 +23,14 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
   const tokenRefresh = inject(TokenRefreshService);
   const token = session.accessToken();
+
+  // Si el token esta por vencer se renueva antes de enviar: evita una tanda de 401 y sus reintentos
+  if (token && session.refreshToken() && isTokenExpiring(token)) {
+    return tokenRefresh
+      .refresh(token)
+      .pipe(switchMap((response) => next(withToken(request, response.accessToken))));
+  }
+
   const authorized = token ? withToken(request, token) : request;
 
   return next(authorized).pipe(
@@ -31,7 +40,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
       return tokenRefresh
-        .refresh()
+        .refresh(token)
         .pipe(switchMap((response) => next(withToken(request, response.accessToken))));
     }),
   );
