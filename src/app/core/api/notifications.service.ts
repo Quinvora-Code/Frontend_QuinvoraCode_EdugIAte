@@ -23,6 +23,18 @@ export class NotificationsService {
     });
   }
 
+  /** Contador y ultimas notificaciones en una sola peticion (al abrir el portal). */
+  loadSummary(): Observable<{ unreadCount: number; latest: NotificationResponse[] }> {
+    return this.http
+      .get<{ unreadCount: number; latest: NotificationResponse[] }>(`${this.baseUrl}/summary`)
+      .pipe(
+        tap((summary) => {
+          this.unread.set(summary.unreadCount);
+          this.latest.set(summary.latest);
+        }),
+      );
+  }
+
   loadLatest(): Observable<NotificationResponse[]> {
     return this.http
       .get<NotificationResponse[]>(`${this.baseUrl}/latest`)
