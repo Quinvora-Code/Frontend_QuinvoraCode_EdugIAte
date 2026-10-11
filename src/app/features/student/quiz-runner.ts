@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AssignmentsService } from '../../core/api/assignments.service';
 import { SubmissionsService } from '../../core/api/submissions.service';
@@ -34,6 +45,9 @@ import { Spinner } from '../../shared/ui/spinner';
           @if (current.status === 'IN_PROGRESS') {
             <span class="chip bg-sun-100 text-sun-700">
               Intento {{ current.attemptNumber }} en curso
+              @if (remainingLabel(); as label) {
+                · <strong [class.text-blush-700]="(remainingMs() ?? 0) < 60_000">{{ label }}</strong>
+              }
             </span>
           }
         }
@@ -178,6 +192,32 @@ export class QuizRunner implements OnInit {
   protected readonly selected = signal<Record<number, number[]>>({});
   protected readonly textAnswers = signal<Record<number, string>>({});
 
+  /** Tiempo restante del intento en curso; null si el cuestionario no tiene limite. */
+  protected readonly remainingMs = signal<number | null>(null);
+  protected readonly remainingLabel = computed(() => {
+    const ms = this.remainingMs();
+    if (ms === null) {
+      return null;
+    }
+    const seconds = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes}:${String(seconds % 60).padStart(2, '0')} restantes`;
+  });
+
+  private countdown: ReturnType<typeof setInterval> | null = null;
+  private countdownAttemptId: number | null = null;
+  private autoSubmitted = false;
+
+  constructor() {
+    // Al llegar a cero se envian las respuestas solas: antes el alumno no veia el tiempo y, si enviaba
+    // tarde, perdia el intento completo.
+    effect(() => {
+      const current = this.attempt();
+      untracked(() => this.startCountdown(current));
+    });
+    inject(DestroyRef).onDestroy(() => this.stopCountdown());
+  }
+
   ngOnInit(): void {
     this.assignments.quizPreview(this.assignmentId()).subscribe({
       next: (quiz) => {
@@ -246,12 +286,7 @@ export class QuizRunner implements OnInit {
       return;
     }
     const pending = this.questions().filter((question) => !this.isAnswered(question)).length;
-
-    const answers = this.questions().map((question) => ({
-      questionId: question.id,
-      answerText: question.type === 'OPEN_TEXT' ? (this.textAnswers()[question.id] ?? '') : null,
-      selectedOptionIds: question.type === 'OPEN_TEXT' ? [] : (this.selected()[question.id] ?? []),
-    }));
+    const answers = this.currentAnswers();
 
     const result = await this.alerts.run({
       title: 'Enviar respuestas',
@@ -273,6 +308,71 @@ export class QuizRunner implements OnInit {
       this.attempt.set(result);
       this.lastResult.set(result);
       this.usedAttempts.update((value) => value + 1);
+    } else if ((this.remainingMs() ?? 1) <= 0) {
+      this.loadAttempts();
+    }
+  }
+
+  private async autoSubmit(): Promise<void> {
+    const attempt = this.attempt();
+    if (!attempt || this.autoSubmitted || this.busy()) {
+      return;
+    }
+    this.autoSubmitted = true;
+    this.busy.set(true);
+    this.submissions.submitAttempt(attempt.id, { answers: this.currentAnswers() }).subscribe({
+      next: (result) => {
+        this.busy.set(false);
+        this.attempt.set(result);
+        this.lastResult.set(result);
+        this.usedAttempts.update((value) => value + 1);
+        void this.alerts.warning('Tiempo agotado', 'Tus respuestas se enviaron automaticamente.');
+      },
+      error: () => {
+        this.busy.set(false);
+        this.loadAttempts();
+        void this.alerts.warning('Tiempo agotado', 'El intento vencio antes de poder enviarse.');
+      },
+    });
+  }
+
+  private currentAnswers() {
+    return this.questions().map((question) => ({
+      questionId: question.id,
+      answerText: question.type === 'OPEN_TEXT' ? (this.textAnswers()[question.id] ?? '') : null,
+      selectedOptionIds: question.type === 'OPEN_TEXT' ? [] : (this.selected()[question.id] ?? []),
+    }));
+  }
+
+  private startCountdown(current: QuizAttemptResponse | null): void {
+    this.stopCountdown();
+    if (!current || current.status !== 'IN_PROGRESS' || !current.expiresAt) {
+      this.remainingMs.set(null);
+      return;
+    }
+    if (current.id !== this.countdownAttemptId) {
+      this.countdownAttemptId = current.id;
+      this.autoSubmitted = false;
+    }
+    const expiresAt = new Date(current.expiresAt).getTime();
+    const tick = () => {
+      const left = expiresAt - Date.now();
+      this.remainingMs.set(left);
+      if (left <= 0) {
+        this.stopCountdown();
+        void this.autoSubmit();
+      }
+    };
+    tick();
+    if ((this.remainingMs() ?? 0) > 0) {
+      this.countdown = setInterval(tick, 1000);
+    }
+  }
+
+  private stopCountdown(): void {
+    if (this.countdown !== null) {
+      clearInterval(this.countdown);
+      this.countdown = null;
     }
   }
 
