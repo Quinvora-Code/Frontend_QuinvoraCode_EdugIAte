@@ -22,3 +22,17 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      # Los .js y .css del build llevan hash en el nombre: el navegador los guarda un anio y no los vuelve a
+      # pedir. index.html no se cachea, asi un despliegue nuevo se ve de inmediato.
+      - path: /*.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*.css
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /pdfjs/*
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /coxi/*
+        name: Cache-Control
+        value: public, max-age=604800
