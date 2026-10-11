@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { isTokenExpiring } from '../auth/jwt';
 import { SessionStore } from '../auth/session.store';
+import { TokenRefreshService } from '../http/token-refresh.service';
 import {
   AssistantAction,
   AssistantChatRequest,
@@ -20,6 +22,7 @@ export interface AssistantStreamHandlers {
 export class AssistantService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionStore);
+  private readonly tokenRefresh = inject(TokenRefreshService);
   private readonly baseUrl = `${environment.apiUrl}/assistant`;
 
   status(): Observable<AssistantStatus> {
@@ -47,15 +50,11 @@ export class AssistantService {
 
     void (async () => {
       try {
-        const respuesta = await fetch(`${this.baseUrl}/chat`, {
-          method: 'POST',
-          signal: control.signal,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.session.accessToken() ?? ''}`,
-          },
-          body: JSON.stringify(request),
-        });
+        // fetch no pasa por los interceptores: la renovacion del token se hace aqui
+        let respuesta = await this.enviar(request, control.signal, false);
+        if (respuesta.status === 401) {
+          respuesta = await this.enviar(request, control.signal, true);
+        }
 
         if (!respuesta.ok || !respuesta.body) {
           handlers.onClose(
@@ -93,6 +92,26 @@ export class AssistantService {
     })();
 
     return control;
+  }
+
+  private async enviar(request: AssistantChatRequest, signal: AbortSignal, forzarRenovacion: boolean): Promise<Response> {
+    let token = this.session.accessToken();
+    if (forzarRenovacion || isTokenExpiring(token)) {
+      try {
+        token = (await firstValueFrom(this.tokenRefresh.refresh(token))).accessToken;
+      } catch {
+        // la sesion no se pudo renovar: se envia igual y el 401 se informa al usuario
+      }
+    }
+    return fetch(`${this.baseUrl}/chat`, {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token ?? ''}`,
+      },
+      body: JSON.stringify(request),
+    });
   }
 
   private emitir(linea: string, handlers: AssistantStreamHandlers): void {
