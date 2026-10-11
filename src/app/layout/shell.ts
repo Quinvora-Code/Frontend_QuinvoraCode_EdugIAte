@@ -47,7 +47,6 @@ export class Shell implements OnInit {
   protected readonly drawerOpen = signal(false);
 
   ngOnInit(): void {
-    this.notifications.loadUnreadCount().subscribe({ error: () => undefined });
-    this.notifications.loadLatest().subscribe({ error: () => undefined });
+    this.notifications.loadSummary().subscribe({ error: () => undefined });
   }
 }
