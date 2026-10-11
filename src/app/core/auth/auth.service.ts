@@ -10,6 +10,7 @@ import {
   TokenResponse,
 } from '../models/auth.models';
 import { MessageResponse } from '../models/api.models';
+import { ResponseCache } from '../http/response-cache';
 import { SessionStore } from './session.store';
 
 const UNEXPECTED_RESPONSE =
@@ -20,6 +21,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly cache = inject(ResponseCache);
   private readonly baseUrl = `${environment.apiUrl}/auth`;
 
   login(request: LoginRequest): Observable<TokenResponse> {
@@ -70,6 +72,7 @@ export class AuthService {
 
   endSession(redirectTo: string = '/login'): void {
     this.session.clear();
+    this.cache.clear();
     void this.router.navigateByUrl(redirectTo);
   }
 }
