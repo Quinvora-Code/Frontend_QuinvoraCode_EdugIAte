@@ -16,11 +16,16 @@ import {
   SectionRequest,
   SectionResponse,
 } from '../models/academic.models';
+import { ResponseCache } from '../http/response-cache';
 import { toHttpParams } from './query-params';
+
+const FIVE_MINUTES = 5 * 60_000;
+const THIRTY_MINUTES = 30 * 60_000;
 
 @Injectable({ providedIn: 'root' })
 export class AcademicService {
   private readonly http = inject(HttpClient);
+  private readonly cache = inject(ResponseCache);
   private readonly api = environment.apiUrl;
 
   academicYears(): Observable<AcademicYearResponse[]> {
@@ -72,7 +77,9 @@ export class AcademicService {
   }
 
   grades(): Observable<GradeResponse[]> {
-    return this.http.get<GradeResponse[]>(`${this.api}/grades`);
+    return this.cache.get('grades', THIRTY_MINUTES, () =>
+      this.http.get<GradeResponse[]>(`${this.api}/grades`),
+    );
   }
 
   courses(
@@ -148,11 +155,15 @@ export class AcademicService {
   }
 
   myCourseAssignments(): Observable<CourseAssignmentResponse[]> {
-    return this.http.get<CourseAssignmentResponse[]>(`${this.api}/course-assignments/me`);
+    return this.cache.get('course-assignments/me', FIVE_MINUTES, () =>
+      this.http.get<CourseAssignmentResponse[]>(`${this.api}/course-assignments/me`),
+    );
   }
 
   myStudentCourses(): Observable<CourseAssignmentResponse[]> {
-    return this.http.get<CourseAssignmentResponse[]>(`${this.api}/course-assignments/my-section`);
+    return this.cache.get('course-assignments/my-section', FIVE_MINUTES, () =>
+      this.http.get<CourseAssignmentResponse[]>(`${this.api}/course-assignments/my-section`),
+    );
   }
 
   createCourseAssignment(request: CourseAssignmentRequest): Observable<CourseAssignmentResponse> {
